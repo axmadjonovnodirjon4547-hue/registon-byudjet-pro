@@ -275,7 +275,8 @@ function faylNominiTozala(filial, oy, ext, korxona) {
       .trim()
       .replace(/\s+/g, '_');
   };
-  const parts = [cleanPart(korxona), cleanPart(filial || 'Filial')].filter(Boolean);
+  const parts = [cleanPart(korxona), cleanPart(filial)].filter(Boolean);
+  if (!parts.length) parts.push('Markaz');
   return 'Byudjet_' + parts.join('_') + '_' + String(oy || '') + '.' + ext;
 }
 

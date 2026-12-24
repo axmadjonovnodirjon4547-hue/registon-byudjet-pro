@@ -622,8 +622,9 @@ function viewProfiles() {
       '</div>';
   }
   return '' +
-    '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Kabinet va shaxsiy profil</h1>' +
-    '<p class="muted" style="margin:0 0 20px;">Oddiy foydalanuvchilarga berish uchun maxsus link mavjud — ularga Admin va Boss narsalari koʻrinmaydi.</p>' +
+    '<div class="page-3d-banner">' +
+      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Kabinet va shaxsiy profil</h1><p class="muted" style="margin:4px 0 0;">Oddiy foydalanuvchilarga berish uchun maxsus link mavjud — ularga Admin va Boss narsalari koʻrinmaydi.</p></div>' +
+    '</div>' +
     personalCard +
     '<div class="card-3d" style="margin-bottom:18px;">' +
       '<h2 class="section-title">Oddiy foydalanuvchilar uchun kirish linki</h2>' +
@@ -634,17 +635,17 @@ function viewProfiles() {
     '</div>' +
     '<div class="grid-kpi" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr));">' +
       '<div class="card-3d">' +
-        '<div style="margin-bottom:10px;"><span class="role-pill role-pill-user">' + ICONS.users + ' 1. Xodim</span></div>' +
+        '<div style="margin-bottom:10px;"><span class="role-pill role-pill-user">' + ROLE_META.user.icon + ' 1. Xodim</span></div>' +
         '<p class="muted" style="margin:0 0 14px;">Telefon/parol + OTP bilan kiradi, byudjet toʻldirib PDF va Coin oladi.</p>' +
         '<button type="button" class="btn ' + (isUser ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="user">' + (isUser ? 'Hozir shu profildasiz' : 'Kirish / Ochish') + '</button>' +
       '</div>' +
       '<div class="card-3d">' +
-        '<div style="margin-bottom:10px;"><span class="role-pill role-pill-admin">' + ICONS.shield + ' 2. Admin</span></div>' +
+        '<div style="margin-bottom:10px;"><span class="role-pill role-pill-admin">' + ROLE_META.admin.icon + ' 2. Admin</span></div>' +
         '<p class="muted" style="margin:0 0 14px;">Kelgan hisobotlarni tasdiqlaydi/qaytaradi, izoh yozadi va analiz qiladi. Bot Token koʻrinmaydi.</p>' +
         '<button type="button" class="btn ' + (isAdmin ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="admin">' + (isAdmin ? 'Hozir shu profildasiz' : 'Admin profiliga kirish') + '</button>' +
       '</div>' +
       '<div class="card-3d">' +
-        '<div style="margin-bottom:10px;"><span class="role-pill role-pill-boss">' + ICONS.crown + ' 3. Boss</span></div>' +
+        '<div style="margin-bottom:10px;"><span class="role-pill role-pill-boss">' + ROLE_META.boss.icon + ' 3. Boss</span></div>' +
         '<p class="muted" style="margin:0 0 14px;">Hamma ishlar, arxivlar, meʼyorlar, Bot Token va Coin mukofotlari koʻrinadi.</p>' +
         '<button type="button" class="btn ' + (isBoss ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="boss">' + (isBoss ? 'Hozir shu profildasiz' : 'Boss profiliga kirish') + '</button>' +
       '</div>' +
@@ -670,7 +671,7 @@ function viewHome() {
         '<div class="hero-glare"></div>' +
         '<div class="hero-grid">' +
           '<div>' +
-            '<div class="hero-eyebrow">' + ICONS.registonBook + ' <span>Boss kabineti · ' + escapeHtml((l.korxona ? l.korxona + ' · ' : '') + (l.filial || 'Dangʻara filiali')) + ' · ' + escapeHtml(oyNomi(j.oy)) + '</span></div>' +
+            '<div class="hero-eyebrow">' + ICONS.registonBook + ' <span>Boss kabineti · ' + escapeHtml((l.korxona || 'Registon Oʻquv Markazi') + (l.filial ? ' · ' + l.filial : '')) + ' · ' + escapeHtml(oyNomi(j.oy)) + '</span></div>' +
             '<h1 class="hero-title">Hamma filiallar va byudjet nazorati bitta joyda</h1>' +
             '<p class="hero-sub">3 profil (Xodim / Admin / Boss), Login + Parol + Telegram OTP, 5 varaqli Excel (.xlsx) va PDF.</p>' +
             '<div class="hero-actions">' +
@@ -730,9 +731,9 @@ function viewForma() {
         '<div class="input-box"><input id="f-korxona" type="text" value="' + escapeHtml(l.korxona || '') + '" placeholder="Masalan: Registon Oʻquv Markazi"></div>' +
       '</div>' +
       '<div class="field">' +
-        '<label for="f-filial-input">2. Filial nomi</label>' +
-        '<p class="field-hint">Filial nomini qoʻlda yozing (yoki mavjud variantdan tanlang).</p>' +
-        '<div class="input-box"><input id="f-filial-input" type="text" list="f-filial-list" value="' + escapeHtml(l.filial || '') + '" placeholder="Masalan: Dangʻara filiali"></div>' +
+        '<label for="f-filial-input">2. Filial nomi (ixtiyoriy)</label>' +
+        '<p class="field-hint">Filialingiz boʻlsa kiriting — filiali yoʻq oʻquv markazi boʻlsa boʻsh qoldiravering.</p>' +
+        '<div class="input-box"><input id="f-filial-input" type="text" list="f-filial-list" value="' + escapeHtml(l.filial || '') + '" placeholder="Ixtiyoriy (masalan: Dangʻara filiali)"></div>' +
         '<datalist id="f-filial-list">' +
           state.branches.map(function (b) {
             return '<option value="' + escapeHtml(b) + '">';
@@ -1202,8 +1203,9 @@ function botCardHtml() {
 
 function viewBotAdminOnly() {
   return '' +
-    '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Admin Bot boshqaruvi</h1>' +
-    '<p class="muted" style="margin:0 0 20px;">Bot Token va Chat ID ni kiriting — foydalanuvchi hisobotlari Telegramingizga tushadi.</p>' +
+    '<div class="page-3d-banner">' +
+      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Admin Bot boshqaruvi</h1><p class="muted" style="margin:4px 0 0;">Bot Token va Chat ID ni kiriting — foydalanuvchi hisobotlari Telegramingizga tushadi.</p></div>' +
+    '</div>' +
     '<div class="two-col">' +
       botCardHtml() +
       '<div class="card-3d">' +
@@ -2123,12 +2125,11 @@ function bindEvents() {
       } else if (act === 'forma-next') {
         const err = document.getElementById('forma-err');
         if (!l.korxona || l.korxona.trim().length < 2) { err.textContent = 'Korxona yoki tashkilot nomini kiriting.'; err.classList.remove('hidden'); return; }
-        if (!l.filial || l.filial.trim().length < 2) { err.textContent = 'Filial nomini kiriting.'; err.classList.remove('hidden'); return; }
         if (l.ism.trim().length < 2) { err.textContent = 'Ismingizni kiriting.'; err.classList.remove('hidden'); return; }
         if (l.tel.length !== 9) { err.textContent = 'Telefon raqamni 9 xona kiriting.'; err.classList.remove('hidden'); return; }
         l.korxona = l.korxona.trim();
-        l.filial = l.filial.trim();
-        if (state.branches.indexOf(l.filial) === -1) state.branches.push(l.filial);
+        l.filial = (l.filial || '').trim();
+        if (l.filial && state.branches.indexOf(l.filial) === -1) state.branches.push(l.filial);
         state.step = 0;
         state.view = 'wizard';
         saveState();
