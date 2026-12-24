@@ -15,6 +15,7 @@
 <script src="../js/telegram.js"></script>
 <script>
 (async function () {
+  const timerHold = setTimeout(function () {}, 3000);
   const outEl = document.getElementById('out');
   const log = [];
   const flush = (line) => { log.push(line); outEl.textContent = log.join('\n'); };
