@@ -523,17 +523,22 @@ function viewSettings() {
     '<div class="two-col">' +
       '<div style="display:flex;flex-direction:column;gap:18px;">' +
         '<div class="card-3d">' +
-          '<h2 class="section-title" style="display:flex;align-items:center;gap:8px;">' + ICONS.bot + ' Telegram Bot va Cloudflare Worker</h2>' +
-          '<div class="field"><label for="s-proxy">Cloudflare Worker URL (Eng xavfsiz)</label><p class="field-hint">Worker ulanganda Bot Token telefondan umuman olib tashlanadi.</p><div class="input-box"><input id="s-proxy" type="url" placeholder="https://registon-byudjet-bot.xxx.workers.dev" value="' + escapeHtml(s.proxyUrl || '') + '"></div></div>' +
-          '<div class="field"><label for="s-access-key">Worker ruxsat kodi (X-Registon-Key, ixtiyoriy)</label><div class="input-box"><input id="s-access-key" type="password" placeholder="Maxfiy ruxsat kodi" value="' + escapeHtml(s.accessKey || '') + '"></div></div>' +
-          '<div class="field"><label for="s-token">Yoki toʻgʻridan-toʻgʻri Bot Token (@BotFather)</label><div class="input-box"><input id="s-token" type="password" placeholder="123456789:AA..." value="' + escapeHtml(s.botToken || '') + '"></div></div>' +
-          '<div class="field"><label for="s-chat">Lichka (oʻzingiz) yoki Guruh/Kanal Chat ID</label><p class="field-hint">Botda /start bosgan boʻlsangiz, «ID ni topish» tugmasini bosing — shaxsiy lichka ID si ham chiqadi.</p><div style="display:flex;gap:8px;"><input id="s-chat" type="text" placeholder="Masalan: 123456789 yoki -100..." value="' + escapeHtml(s.chatId || '') + '" style="flex:1;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:15px;font-weight:600;"><button type="button" class="btn btn-soft" data-action="detect-chat">ID ni topish</button></div></div>' +
+          '<h2 class="section-title" style="display:flex;align-items:center;gap:8px;">' + ICONS.bot + ' Telegram Bot (Excel yuborish)</h2>' +
+          '<div class="field"><label for="s-token">1. Bot Token (@BotFather dan olingan)</label><div class="input-box"><input id="s-token" type="password" placeholder="Masalan: 123456789:AA..." value="' + escapeHtml(s.botToken || '') + '"></div></div>' +
+          '<div class="field"><label for="s-chat">2. Lichka (oʻzingiz) yoki Guruh/Kanal Chat ID</label><p class="field-hint">Botda /start bosgach «ID ni topish» tugmasini bosing — shaxsiy lichka ID si avtomatik tushadi.</p><div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="s-chat" type="text" placeholder="Masalan: 123456789 yoki -100..." value="' + escapeHtml(s.chatId || '') + '" style="flex:1;min-width:170px;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:15px;font-weight:600;"><button type="button" class="btn btn-soft" data-action="detect-chat">ID ni topish</button></div></div>' +
           '<label style="display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:13px;font-weight:600;min-height:44px;"><input id="s-pdf-too" type="checkbox" style="width:18px;height:18px;accent-color:var(--orange);"' + (s.sendPdfToo ? ' checked' : '') + '> Excel bilan birga PDF ham yuborilsin</label>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:10px;">' +
+          '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
             '<button type="button" class="btn btn-primary" data-action="save-secrets">Saqlash</button>' +
             '<button type="button" class="btn btn-tg" data-action="test-bot">Ulashni tekshirish</button>' +
           '</div>' +
-          '<div id="bot-test-res" class="live-banner hidden" style="margin-top:12px;"></div>' +
+          '<div id="bot-test-res" class="live-banner hidden" style="margin-bottom:12px;"></div>' +
+          '<details style="border-top:1px solid var(--border);padding-top:12px;">' +
+            '<summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-2);">Qoʻshimcha: Cloudflare Worker server rejimi (ixtiyoriy)</summary>' +
+            '<div style="margin-top:12px;">' +
+              '<div class="field"><label for="s-proxy">Worker URL (boʻsh qoldirsangiz yuqoridagi Bot Token ishlaydi)</label><div class="input-box"><input id="s-proxy" type="url" placeholder="Boʻsh qoldiring yoki https://..." value="' + escapeHtml(s.proxyUrl || '') + '"></div></div>' +
+              '<div class="field" style="margin-bottom:0;"><label for="s-access-key">Worker ruxsat kodi (faqat Worker ulanganda)</label><div class="input-box"><input id="s-access-key" type="password" placeholder="Worker ulanganda yoziladi" value="' + escapeHtml(s.accessKey || '') + '"></div></div>' +
+            '</div>' +
+          '</details>' +
         '</div>' +
         '<div class="card-3d">' +
           '<h2 class="section-title" style="display:flex;align-items:center;gap:8px;">' + ICONS.sliders + ' Qoʻshimcha savol va xarajat moddasi</h2>' +
