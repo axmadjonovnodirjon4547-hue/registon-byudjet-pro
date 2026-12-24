@@ -363,7 +363,7 @@ function render() {
 
   const navItems = getNavForRole(role);
   const allowedIds = navItems.map(function (i) { return i.id; });
-  if (state.view !== 'wizard' && state.view !== 'result' && state.view !== 'auth' && allowedIds.indexOf(state.view) === -1) {
+  if (state.view !== 'wizard' && state.view !== 'result' && state.view !== 'auth' && state.view !== 'profiles' && allowedIds.indexOf(state.view) === -1) {
     state.view = navItems[0].id;
   }
 
