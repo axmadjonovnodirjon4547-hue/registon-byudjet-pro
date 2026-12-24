@@ -25,15 +25,20 @@ export default {
 
     // Telegram webhook (inline tugmalar bosilganda Telegram o'zi chaqiradi)
     if (url.pathname === '/webhook') {
+      if (env.TELEGRAM_WEBHOOK_SECRET && request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TELEGRAM_WEBHOOK_SECRET) {
+        return new Response('Forbidden', { status: 403 });
+      }
       try {
+        const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const update = await request.json();
         if (update.callback_query) {
           const cq = update.callback_query;
-          const [action, kod] = String(cq.data || '').split(':');
-          const user = cq.from?.first_name || 'Moliya';
+          const [action, rawKod] = String(cq.data || '').split(':');
+          const kod = String(rawKod || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+          const user = esc(cq.from?.first_name || 'Moliya');
           const badge = action === 'approve'
-            ? `✅ <b>TASDIQLANDI</b> (${user}) · Kod: <code>${kod || ''}</code>`
-            : `♻️ <b>QAYTA KOʻRISHGA QAYTARILDI</b> (${user}) · Kod: <code>${kod || ''}</code>`;
+            ? `✅ <b>TASDIQLANDI</b> (${user}) · Kod: <code>${kod}</code>`
+            : `♻️ <b>QAYTA KOʻRISHGA QAYTARILDI</b> (${user}) · Kod: <code>${kod}</code>`;
 
           await fetch(`${botBase}/answerCallbackQuery`, {
             method: 'POST',
@@ -41,7 +46,7 @@ export default {
             body: JSON.stringify({ callback_query_id: cq.id, text: action === 'approve' ? 'Tasdiqlandi!' : 'Qaytarildi!' })
           });
 
-          const origText = cq.message?.text || '';
+          const origText = esc(cq.message?.text || '');
           await fetch(`${botBase}/editMessageText`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -67,6 +72,21 @@ export default {
       }
     }
 
+    if (url.pathname === '/ai-analyze') {
+      const body = await request.json().catch(() => ({}));
+      const prompt = String(body.prompt || '').slice(0, 4000);
+      if (!env.GEMINI_API_KEY) return Response.json({ ok: false, sabab: 'Worker da GEMINI_API_KEY sozlanmagan' }, { status: 400, headers: cors });
+      const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const gd = await gr.json();
+      const text = gd?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!text) return Response.json({ ok: false, sabab: gd?.error?.message || 'AI javob bermadi' }, { status: 502, headers: cors });
+      return Response.json({ ok: true, text }, { headers: cors });
+    }
+
     if (url.pathname === '/ping') {
       const r = await fetch(`${botBase}/getMe`);
       const d = await r.json();
@@ -74,10 +94,44 @@ export default {
       return Response.json({ ok: true, botName: '@' + d.result.username, message: '@' + d.result.username + ' Worker orqali faol!' }, { headers: cors });
     }
 
+    // OTP yuborish: ESKIZ_TOKEN bo'lsa haqiqiy SMS yuboradi, aks holda Telegram Bot orqali ($0)
+    if (url.pathname === '/send-otp') {
+      const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const body = await request.json().catch(() => ({}));
+      const phone = String(body.phone || '').replace(/\D/g, '');
+      const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
+      const fullName = esc(String(body.fullName || 'Foydalanuvchi').slice(0, 80));
+      if (code.length < 4) return Response.json({ ok: false, sabab: 'Kod formati notoʻgʻri' }, { status: 400, headers: cors });
+
+      if (env.ESKIZ_TOKEN && phone.length >= 9) {
+        const smsFd = new FormData();
+        smsFd.append('mobile_phone', phone.startsWith('998') ? phone : '998' + phone.slice(-9));
+        smsFd.append('message', `Registon Byudjet kirish kodi: ${code}`);
+        smsFd.append('from', env.ESKIZ_FROM || '4546');
+        const sr = await fetch('https://notify.eskiz.uz/api/message/sms/send', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${env.ESKIZ_TOKEN}` },
+          body: smsFd
+        });
+        if (sr.ok) return Response.json({ ok: true, via: 'SMS (Eskiz.uz)' }, { headers: cors });
+      }
+      const targetChat = String(body.tgChatId || env.TELEGRAM_CHAT_ID || '').replace(/[^0-9-]/g, '');
+      if (!targetChat) return Response.json({ ok: false, sabab: 'Telegram Chat ID sozlanmagan' }, { status: 400, headers: cors });
+      const safeMsg = `🔐 <b>REGISTON BYUDJET — TASDIQLASH KODI</b>\n👤 ${fullName}\n📞 +${esc(phone)}\n🔑 Kod: <code>${code}</code>`;
+      const tr = await fetch(`${botBase}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: targetChat, text: safeMsg, parse_mode: 'HTML' })
+      });
+      const td = await tr.json();
+      if (!td.ok) return Response.json({ ok: false, sabab: td.description }, { status: 502, headers: cors });
+      return Response.json({ ok: true, via: 'Telegram Bot ($0)' }, { headers: cors });
+    }
+
     if (url.pathname === '/submit') {
       const fd = await request.formData();
-      const text = String(fd.get('text') || '');
-      const kod = String(fd.get('kod') || 'BUD');
+      const text = String(fd.get('text') || '').slice(0, 4096);
+      const kod = String(fd.get('kod') || 'BUD').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
       const excel = fd.get('excel');
       const pdf = fd.get('pdf');
 

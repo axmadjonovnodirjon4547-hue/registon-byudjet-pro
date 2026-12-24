@@ -88,22 +88,25 @@ const RegistonTelegram = (function () {
     }
     if (!token) return { ok: false, sabab: 'Bot Token yoki Worker URL kiritilmagan.' };
     if (!/^\d+:[A-Za-z0-9_-]{25,}$/.test(token)) return { ok: false, sabab: 'Bot Token formati notoʻgʻri koʻrinmoqda.' };
+    if (!chatId) return { ok: false, sabab: 'Chat ID boʻsh! Botga /start bosing va «ID ni topish» tugmasini bosing.' };
 
     try {
       const res = await fetch('https://api.telegram.org/bot' + token + '/getMe');
       const data = await res.json();
       if (!data.ok) return { ok: false, sabab: 'Bot Token rad etildi: ' + (data.description || '') };
       const botName = '@' + (data.result.username || 'bot');
-      if (chatId) {
-        const fd = new URLSearchParams();
-        fd.append('chat_id', chatId);
-        fd.append('text', '✅ <b>Registon Byudjet Pro</b> muvaffaqiyatli ulandi!\nEndi barcha byudjet javoblari <b>Excel (.xlsx)</b> formatida shu yerga keladi.');
-        fd.append('parse_mode', 'HTML');
-        const r2 = await postRequest('https://api.telegram.org/bot' + token + '/sendMessage', fd);
-        if (!r2.ok) return { ok: false, sabab: 'Bot (' + botName + ') topildi, lekin Chat ID ga yuborib boʻlmadi: ' + r2.sabab };
-        return { ok: true, botName: botName, message: botName + ' guruhga sinov xabari yubordi!' };
+      const fd = new URLSearchParams();
+      fd.append('chat_id', chatId);
+      fd.append('text', '✅ <b>Registon Byudjet Pro</b> muvaffaqiyatli ulandi!\nEndi barcha byudjet javoblari <b>Excel (.xlsx)</b> formatida shu yerga keladi.');
+      fd.append('parse_mode', 'HTML');
+      const r2 = await postRequest('https://api.telegram.org/bot' + token + '/sendMessage', fd);
+      if (!r2.ok) {
+        let hint = r2.sabab;
+        if (/chat not found/i.test(hint)) hint = 'Chat topilmadi — avval Telegramda ' + botName + ' ga kirib /start bosing (yoki guruhga qoʻshib xabar yozing)!';
+        else if (/bot was blocked/i.test(hint)) hint = 'Bot bloklangan — ' + botName + ' ni ochib Unblock / Start bosing!';
+        return { ok: false, sabab: 'Bot (' + botName + ') topildi, lekin xabar bormadi: ' + hint };
       }
-      return { ok: true, botName: botName, message: botName + ' faol! Endi Chat ID kiriting.' };
+      return { ok: true, botName: botName, message: botName + ' dan Telegramingizga sinov xabari yuborildi!' };
     } catch (_) {
       return { ok: false, sabab: 'Telegram serveriga ulanib boʻlmadi.' };
     }

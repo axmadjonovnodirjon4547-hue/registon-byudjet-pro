@@ -1,22 +1,19 @@
 'use strict';
 
 /* =====================================================================
-   REGISTON BYUDJET PRO — 3 PROFILLI ILOVA KONTROLLERI (app.js)
-   3 ta mustaqil profil va kabinet:
-   1. "user"  — Oddiy foydalanuvchi: byudjet to'ldiradi, natijani ko'radi,
-                PDF (va Excel) yuklab oladi, xabar Admin/Boss botiga ketadi.
-                Admin/Boss sozlamalari, token, ID va arxiv MUTLAQO yashirin!
-   2. "admin" — Admin: Telegram Bot Token va Chat ID kiritadi, kiruvchi
-                foydalanuvchi byudjetlarini kuzatadi va Telegramga oladi.
-                Boss shaxsiy arxivi va me'yor siyosati yashirin!
-   3. "boss"  — Boss (Nodirbek): Hamma ishlar ko'rinadi! Bosh panel, to'liq
-                Arxiv, Bitta Excel eksport, Me'yorlar, Savollar, Admin/Boss
-                PIN va barcha profillarni boshqarish.
+   REGISTON BYUDJET PRO — 3 PROFIL + LOGIN/PAROL + TELEGRAM OTP (app.js)
+   1. Oddiy foydalanuvchi (?role=user): Ism, Familiya, Telefon + OTP kod
+      + Login/Parol bilan kiradi; byudjet to'ldiradi, javobni ko'radi,
+      PDF (va Excel) yuklab oladi. Admin va Boss narsalari 0% ko'rinmaydi!
+   2. Admin (?role=admin): Bot Token va Chat ID kiritadi, kiruvchi
+      hisobotlar va Telegram xabarlarni boshqaradi.
+   3. Boss (?role=boss): Hamma ishlar ko'rinadi (Bosh panel, Arxiv, Excel,
+      Me'yorlar, Savollar, Profillar va Xavfsizlik).
    ===================================================================== */
 
-const STORAGE_KEY = 'rbp-state-v5';
-const LEGACY_KEYS = ['rbp-state-v4', 'rbp-state-v3', 'rbp-state-v2'];
-const SCHEMA_VERSION = 5;
+const STORAGE_KEY = 'rbp-state-v6';
+const LEGACY_KEYS = ['rbp-state-v5', 'rbp-state-v4', 'rbp-state-v3', 'rbp-state-v2'];
+const SCHEMA_VERSION = 6;
 
 const ICONS = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 001 1h12a1 1 0 001-1V9.5"/></svg>',
@@ -36,6 +33,7 @@ const ICONS = {
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
   sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
   crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h20L20 7l-4 5-4-7-4 7-4-5-2 11z"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>',
   registonBook: '<svg viewBox="0 0 90 68" fill="none" aria-hidden="true"><path d="M0 37 V23 C0 14 9 9 20 10 C30 11 35 19 37 32 L37 44 C26 33 11 33 0 37 Z" fill="currentColor"/><path d="M39 44 V31 C40 17 48 11 63 10 C75 9 83 6 89 0 C89 19 79 29 63 32 C51 34 44 38 39 44 Z" fill="currentColor"/><rect x="0" y="48" width="79" height="18" fill="currentColor"/></svg>'
 };
 
@@ -63,8 +61,8 @@ function defaultUserLid() {
 }
 
 const state = {
-  role: 'boss',        // 'user' | 'admin' | 'boss'
-  view: 'home',        // 'home' | 'forma' | 'wizard' | 'result' | 'inbox' | 'bot' | 'archive' | 'settings' | 'profiles'
+  role: 'boss',
+  view: 'home',
   step: 0,
   javob: defaultJavob(false),
   userJavob: defaultJavob(true),
@@ -74,11 +72,19 @@ const state = {
   meyorlar: Object.assign({}, DEFAULT_MEYORLAR),
   customItems: [],
   customQuestions: [],
-  submissions: [],     // Oddiy foydalanuvchilar yuborgan hisobotlar (Admin + Boss ko'radi!)
-  archive: [],         // Boss shaxsiy arxivi (faqat Boss ko'radi!)
-  secrets: { botToken: '', chatId: '', proxyUrl: '', accessKey: '', autoSend: false, sendPdfToo: false },
+  submissions: [],
+  archive: [],
+  secrets: { botToken: '', chatId: '', proxyUrl: '', accessKey: '', geminiKey: '', autoSend: false, sendPdfToo: false },
   userWorkerUrl: '',
+  aiReport: null,
+  aiQuestion: '',
+  aiLoading: false,
+  authMode: 'register', // 'register' | 'login'
+  otpSent: false,
+  otpStatus: '',
+  authDraft: { firstName: '', lastName: '', phone: '', password: '', otpCode: '', tgChatId: '' },
   pendingRoleUnlock: null,
+  lockedUrlUser: false,
   sessionPin: null,
   unlocked: true,
   pinBuffer: '',
@@ -92,7 +98,6 @@ function curJavob() { return state.role === 'user' ? state.userJavob : state.jav
 function setCurJavob(v) { if (state.role === 'user') state.userJavob = v; else state.javob = v; }
 function curLid() { return state.role === 'user' ? state.userLid : state.lid; }
 
-/* ---------- SAQLASH VA URL PROFIL ---------- */
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -151,15 +156,28 @@ function loadState() {
     const m = params.get('role') || params.get('mode');
     if (m === 'staff' || m === 'user') {
       state.role = 'user';
-      state.view = 'forma';
+      state.lockedUrlUser = true;
       state.unlocked = true;
       const w = params.get('w');
       if (w) { try { state.userWorkerUrl = atob(w); } catch (_) {} }
+      const sess = RegistonAuth.getSession();
+      if (sess && sess.role === 'user') {
+        state.userLid.ism = (sess.firstName + ' ' + sess.lastName).trim();
+        state.userLid.tel = sess.phone;
+        state.view = 'forma';
+      } else {
+        state.view = 'auth';
+      }
     } else if (m === 'admin') {
       state.role = 'admin';
       state.view = 'inbox';
       state.unlocked = !RegistonSecurity.hasPin('admin');
       if (!state.unlocked) state.pendingRoleUnlock = 'admin';
+    } else if (m === 'boss') {
+      state.role = 'boss';
+      state.view = 'home';
+      state.unlocked = !RegistonSecurity.hasPin('boss');
+      if (!state.unlocked) state.pendingRoleUnlock = 'boss';
     }
   } catch (_) {}
 }
@@ -173,7 +191,6 @@ function toast(msg) {
   toastTimer = setTimeout(function () { el.classList.remove('show'); }, 3200);
 }
 
-/* ---------- 3D TILT FIZIKASI ---------- */
 function bind3DTilt() {
   document.querySelectorAll('.hero-3d').forEach(function (card) {
     card.addEventListener('pointermove', function (ev) {
@@ -192,22 +209,32 @@ function bind3DTilt() {
 
 function getNavForRole(role) {
   if (role === 'user') {
+    const sess = RegistonAuth.getSession();
+    if (!sess || sess.role !== 'user') {
+      return [
+        { id: 'auth', label: 'Kirish / Roʻyxat', icon: ICONS.lock },
+        { id: 'profiles', label: 'Profillar', icon: ICONS.users }
+      ];
+    }
     return [
       { id: 'forma', label: 'Byudjet tuzish', icon: ICONS.plus },
       { id: 'result', label: 'Natijam & PDF', icon: ICONS.pdf },
-      { id: 'profiles', label: 'Profil almashtirish', icon: ICONS.lock }
+      { id: 'ai', label: 'AI Maslahatchi', icon: ICONS.spark },
+      { id: 'profiles', label: 'Profil', icon: ICONS.lock }
     ];
   }
   if (role === 'admin') {
     return [
       { id: 'inbox', label: 'Kelgan xabarlar', icon: ICONS.users },
       { id: 'bot', label: 'Bot & Chat ID', icon: ICONS.bot },
+      { id: 'ai', label: 'AI Analiz', icon: ICONS.spark },
       { id: 'profiles', label: 'Profillar', icon: ICONS.lock }
     ];
   }
   return [
     { id: 'home', label: 'Bosh panel', icon: ICONS.home },
     { id: 'forma', label: 'Yangi byudjet', icon: ICONS.plus },
+    { id: 'ai', label: 'AI Maslahatchi', icon: ICONS.spark },
     { id: 'inbox', label: 'Kelganlar (' + state.submissions.length + ')', icon: ICONS.users },
     { id: 'archive', label: 'Arxiv', icon: ICONS.archive },
     { id: 'settings', label: 'Sozlamalar', icon: ICONS.settings }
@@ -224,9 +251,14 @@ function render() {
   pinRoot.innerHTML = '';
 
   const role = state.role;
+  const sess = RegistonAuth.getSession();
+  if (role === 'user' && (!sess || sess.role !== 'user') && state.view !== 'profiles') {
+    state.view = 'auth';
+  }
+
   const navItems = getNavForRole(role);
   const allowedIds = navItems.map(function (i) { return i.id; });
-  if (state.view !== 'wizard' && state.view !== 'result' && allowedIds.indexOf(state.view) === -1) {
+  if (state.view !== 'wizard' && state.view !== 'result' && state.view !== 'auth' && allowedIds.indexOf(state.view) === -1) {
     state.view = navItems[0].id;
   }
 
@@ -235,17 +267,25 @@ function render() {
   const rm = ROLE_META[role];
 
   let contentHtml = '';
-  if (state.view === 'home') contentHtml = viewHome();
+  if (state.view === 'auth') contentHtml = viewAuth();
+  else if (state.view === 'home') contentHtml = viewHome();
   else if (state.view === 'forma') contentHtml = viewForma();
   else if (state.view === 'wizard') contentHtml = viewWizard();
   else if (state.view === 'result') contentHtml = viewResult();
+  else if (state.view === 'ai') contentHtml = viewAI();
   else if (state.view === 'inbox') contentHtml = viewInbox();
   else if (state.view === 'bot') contentHtml = viewBotAdminOnly();
   else if (state.view === 'archive') contentHtml = viewArchive();
   else if (state.view === 'settings') contentHtml = viewSettings();
   else if (state.view === 'profiles') contentHtml = viewProfiles();
 
+  const userBadge = sess && sess.role === 'user' && role === 'user'
+    ? '<div class="sec-pill on"><span>' + escapeHtml(sess.firstName + ' ' + sess.lastName) + '</span></div>' +
+      '<button type="button" class="btn btn-soft" style="min-height:38px;font-size:12px;" data-action="logout-user">Chiqish</button>'
+    : '';
+
   const footerHtml = '<div class="sidebar-footer">' +
+    userBadge +
     '<div class="sec-pill on"><span style="display:inline-flex;align-items:center;gap:6px;">' + rm.icon.replace('<svg ', '<svg width="14" height="14" ') + ' ' + rm.label + '</span><span>Faol</span></div>' +
     (role !== 'user' ? '<div class="sec-pill' + (tgOn ? ' on' : '') + '"><span style="display:inline-flex;align-items:center;gap:6px;">' + ICONS.bot.replace('<svg ', '<svg width="14" height="14" ') + ' Telegram Bot</span><span>' + (tgOn ? 'Ulangan' : 'Sozlanmagan') + '</span></div>' : '') +
     '<button type="button" class="btn btn-soft" style="min-height:40px;font-size:12px;" data-nav="profiles">' + ICONS.lock + ' Profillar (3)</button>' +
@@ -288,31 +328,86 @@ function render() {
   if (state.view === 'wizard') updateLiveIndicators();
 }
 
+/* ---------- ODDIY KIRISH: LOGIN / PAROL + ISM, FAMILIYA, TELEFON + TELEGRAM/SMS OTP ---------- */
+function viewAuth() {
+  const isReg = state.authMode !== 'login';
+  const d = state.authDraft;
+  return '' +
+    '<div class="card-3d wizard-card">' +
+      '<div style="display:flex;gap:8px;margin-bottom:20px;">' +
+        '<button type="button" class="btn ' + (isReg ? 'btn-primary' : 'btn-soft') + '" style="flex:1;" data-auth-tab="register">Roʻyxatdan oʻtish</button>' +
+        '<button type="button" class="btn ' + (!isReg ? 'btn-primary' : 'btn-soft') + '" style="flex:1;" data-auth-tab="login">Kirish (Login/Parol)</button>' +
+      '</div>' +
+      (isReg
+        ? '<h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">Oddiy kirish — Roʻyxatdan oʻtish</h1>' +
+          '<p class="muted" style="margin:0 0 18px;">Ism, familiya, telefon va parol kiriting. Tasdiqlash kodi Telegram bot (yoki SMS Worker) orqali yuboriladi.</p>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+            '<div class="field"><label for="a-fname">Ism</label><div class="input-box"><input id="a-fname" type="text" value="' + escapeHtml(d.firstName) + '" placeholder="Ali"></div></div>' +
+            '<div class="field"><label for="a-lname">Familiya</label><div class="input-box"><input id="a-lname" type="text" value="' + escapeHtml(d.lastName) + '" placeholder="Valiyev"></div></div>' +
+          '</div>' +
+          '<div class="field"><label for="a-phone">Telefon raqamingiz</label><div class="input-box has-prefix"><span class="input-prefix">+998</span><input id="a-phone" type="tel" inputmode="numeric" value="' + escapeHtml(telFormat(d.phone)) + '" placeholder="90 123 45 67"></div></div>' +
+          '<div class="field"><label for="a-pass">Parol oʻylab toping (kamida 4 belgi)</label><div class="input-box"><input id="a-pass" type="password" value="' + escapeHtml(d.password) + '" placeholder="••••"></div></div>' +
+          '<div class="field"><label for="a-tgid">Shaxsiy Telegram Chat ID (ixtiyoriy — kod toʻgʻri oʻzingizga borishi uchun)</label><p class="field-hint">Agar boʻsh qoldirsangiz, kod Admin/Boss Telegramiga boradi (yoki Eskiz SMS ulanganda SMS keladi).</p><div class="input-box"><input id="a-tgid" type="text" value="' + escapeHtml(d.tgChatId) + '" placeholder="Masalan: 123456789 (@myidbot dan)"></div></div>' +
+          (state.otpSent
+            ? '<div class="live-banner ok" style="margin-bottom:14px;">' + escapeHtml(state.otpStatus) + '</div>' +
+              '<div class="field"><label for="a-otp">6 xonali tasdiqlash kodi</label><div class="input-box"><input id="a-otp" type="text" inputmode="numeric" maxlength="6" value="' + escapeHtml(d.otpCode) + '" placeholder="123456"></div></div>'
+            : '') +
+          '<p id="auth-err" class="err-text hidden" role="alert"></p>' +
+          '<div class="wizard-foot">' +
+            '<button type="button" class="btn btn-tg" data-action="send-otp">' + ICONS.send + (state.otpSent ? ' Kodni qayta yuborish' : ' Telegram / SMS kod olish') + '</button>' +
+            (state.otpSent ? '<button type="button" class="btn btn-primary" data-action="verify-register">Tasdiqlab kirish</button>' : '') +
+          '</div>'
+        : '<h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">Telefon va parol bilan kirish</h1>' +
+          '<p class="muted" style="margin:0 0 18px;">Avval roʻyxatdan oʻtgan boʻlsangiz, telefon raqamingiz va parolingizni kiriting.</p>' +
+          '<div class="field"><label for="l-phone">Telefon raqam (Login)</label><div class="input-box has-prefix"><span class="input-prefix">+998</span><input id="l-phone" type="tel" inputmode="numeric" value="' + escapeHtml(telFormat(d.phone)) + '" placeholder="90 123 45 67"></div></div>' +
+          '<div class="field"><label for="l-pass">Parol</label><div class="input-box"><input id="l-pass" type="password" value="' + escapeHtml(d.password) + '" placeholder="••••"></div></div>' +
+          '<p id="auth-err" class="err-text hidden" role="alert"></p>' +
+          '<div class="wizard-foot">' +
+            '<button type="button" class="btn btn-soft" data-auth-tab="register">Yangi hisob ochish</button>' +
+            '<button type="button" class="btn btn-primary" data-action="login-user">Kirish</button>' +
+          '</div>'
+      ) +
+    '</div>';
+}
+
 /* ---------- PROFIL ALMASHTIRISH EKRANI ---------- */
 function viewProfiles() {
   const isBoss = state.role === 'boss';
   const isAdmin = state.role === 'admin';
   const isUser = state.role === 'user';
+  if (state.lockedUrlUser) {
+    return '' +
+      '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Oddiy foydalanuvchi profili</h1>' +
+      '<p class="muted" style="margin:0 0 18px;">Siz xodim havolasi (?role=user) orqali kirgansiz. Admin va Boss kabinetlari yopiq.</p>' +
+      '<div class="card-3d"><button type="button" class="btn btn-primary" data-nav="forma">Byudjet tuzishga qaytish</button></div>';
+  }
   return '' +
     '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Kabinet va profillar (3 ta)</h1>' +
-    '<p class="muted" style="margin:0 0 20px;">Har bir profilning oʻz huquqlari bor: oddiy foydalanuvchi sizning maʼlumotlaringizni koʻrmaydi.</p>' +
+    '<p class="muted" style="margin:0 0 20px;">Oddiy foydalanuvchilarga berish uchun maxsus link mavjud — ularga Admin va Boss narsalari koʻrinmaydi.</p>' +
+    '<div class="card-3d" style="margin-bottom:18px;">' +
+      '<h2 class="section-title">Oddiy foydalanuvchilar uchun kirish linki</h2>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<input id="user-share-url" type="text" readonly value="' + escapeHtml(buildUserShareLink()) + '" style="flex:1;min-width:220px;min-height:46px;padding:0 12px;border-radius:12px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-size:13px;font-weight:600;">' +
+        '<button type="button" class="btn btn-primary" data-action="copy-user-link">Linkni nusxalash</button>' +
+      '</div>' +
+    '</div>' +
     '<div class="grid-kpi" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr));">' +
       '<div class="card-3d">' +
         '<div class="kpi-icon">' + ICONS.users + '</div>' +
         '<h2 class="section-title" style="margin-bottom:6px;">1. Oddiy foydalanuvchi</h2>' +
-        '<p class="muted" style="margin:0 0 14px;">Byudjet toʻldiradi, natijani koʻradi va PDF yuklab oladi. Bot tokeni, admin va boss arxivi yopiq.</p>' +
-        '<button type="button" class="btn ' + (isUser ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="user">' + (isUser ? 'Hozir shu profildasiz' : 'Xodim profiliga kirish') + '</button>' +
+        '<p class="muted" style="margin:0 0 14px;">Telefon/parol + OTP bilan kiradi, byudjet toʻldirib PDF oladi.</p>' +
+        '<button type="button" class="btn ' + (isUser ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="user">' + (isUser ? 'Hozir shu profildasiz' : 'Kirish / Ochish') + '</button>' +
       '</div>' +
       '<div class="card-3d">' +
         '<div class="kpi-icon">' + ICONS.bot + '</div>' +
         '<h2 class="section-title" style="margin-bottom:6px;">2. Admin kabineti</h2>' +
-        '<p class="muted" style="margin:0 0 14px;">Bot Token va Chat ID ni kiritadi, foydalanuvchilar yuborgan maʼlumot Telegramiga tushib turadi.</p>' +
+        '<p class="muted" style="margin:0 0 14px;">Bot Token va Chat ID kiritadi, xabarlar Telegramiga tushadi.</p>' +
         '<button type="button" class="btn ' + (isAdmin ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="admin">' + (isAdmin ? 'Hozir shu profildasiz' : 'Admin profiliga kirish') + '</button>' +
       '</div>' +
       '<div class="card-3d">' +
         '<div class="kpi-icon">' + ICONS.crown + '</div>' +
         '<h2 class="section-title" style="margin-bottom:6px;">3. Boss kabineti</h2>' +
-        '<p class="muted" style="margin:0 0 14px;">Hamma ishlar koʻrinadi: Bosh panel, Arxiv, Excel konsolidatsiya, Meʼyorlar, Admin va Xodim nazorati.</p>' +
+        '<p class="muted" style="margin:0 0 14px;">Hamma ishlar, arxivlar, meʼyorlar va foydalanuvchilar koʻrinadi.</p>' +
         '<button type="button" class="btn ' + (isBoss ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="boss">' + (isBoss ? 'Hozir shu profildasiz' : 'Boss profiliga kirish') + '</button>' +
       '</div>' +
     '</div>';
@@ -338,10 +433,10 @@ function viewHome() {
           '<div>' +
             '<div class="hero-eyebrow">' + ICONS.registonBook + ' <span>Boss kabineti · ' + escapeHtml(l.filial || 'Dangʻara filiali') + ' · ' + escapeHtml(oyNomi(j.oy)) + '</span></div>' +
             '<h1 class="hero-title">Hamma filiallar va byudjet nazorati bitta joyda</h1>' +
-            '<p class="hero-sub">3 profil (Xodim / Admin / Boss), 5 varaqli Excel (.xlsx), PDF va Telegram Bot integratsiyasi.</p>' +
+            '<p class="hero-sub">3 profil (Xodim / Admin / Boss), Login + Parol + Telegram OTP, 5 varaqli Excel (.xlsx) va PDF.</p>' +
             '<div class="hero-actions">' +
               '<button type="button" class="btn btn-white" data-action="start-new">' + ICONS.plus + ' Yangi byudjet tuzish</button>' +
-              '<button type="button" class="btn btn-glass" data-nav="profiles">' + ICONS.users + ' Profillarni koʻrish</button>' +
+              '<button type="button" class="btn btn-glass" data-action="copy-user-link">' + ICONS.users + ' Oddiy kirish linki</button>' +
             '</div>' +
           '</div>' +
           '<div class="hero-visual">' +
@@ -359,10 +454,10 @@ function viewHome() {
       '</div>' +
     '</section>' +
     '<div class="grid-kpi">' +
-      '<div class="card-3d"><div class="kpi-icon">' + ICONS.users + '</div><div class="kpi-lbl">Reja tushum</div><div class="kpi-val">' + formatMlnSom(n.tushum) + '</div><div class="kpi-sub">' + formatSon(n.oquvchilar) + ' nafar × ' + formatSon(n.tolov) + ' soʻm</div></div>' +
+      '<div class="card-3d"><div class="kpi-icon">' + ICONS.users + '</div><div class="kpi-lbl">Roʻyxatdan oʻtganlar</div><div class="kpi-val">' + RegistonAuth.loadUsers().length + ' ta</div><div class="kpi-sub">Foydalanuvchilar</div></div>' +
       '<div class="card-3d"><div class="kpi-icon">' + ICONS.chart + '</div><div class="kpi-lbl">Kelgan hisobotlar</div><div class="kpi-val">' + state.submissions.length + ' ta</div><div class="kpi-sub">Xodimlar yuborgan</div></div>' +
       '<div class="card-3d"><div class="kpi-icon">' + ICONS.wallet + '</div><div class="kpi-lbl">Sof foyda</div><div class="kpi-val">' + formatMlnSom(n.foyda) + '</div><div class="kpi-sub">Maqsad: marja ≥ ' + STATUS_CHEGARA.yashil + '%</div></div>' +
-      '<div class="card-3d"><div class="kpi-icon">' + ICONS.bot + '</div><div class="kpi-lbl">Telegram Bot</div><div class="kpi-val">' + (tgReady ? 'Tayyor' : 'Ulash') + '</div><div class="kpi-sub">' + (tgReady ? 'Xabarlar tushmoqda' : 'Admin/Boss sozlaydi') + '</div></div>' +
+      '<div class="card-3d"><div class="kpi-icon">' + ICONS.bot + '</div><div class="kpi-lbl">Telegram Bot</div><div class="kpi-val">' + (tgReady ? 'Tayyor' : 'Ulash') + '</div><div class="kpi-sub">' + (tgReady ? 'Xabarlar va OTP faol' : 'Admin/Boss sozlaydi') + '</div></div>' +
     '</div>' +
     '<div class="two-col">' +
       '<div class="card-3d">' +
@@ -374,9 +469,9 @@ function viewHome() {
         '</div>' +
       '</div>' +
       '<div class="card-3d">' +
-        '<h2 class="section-title">Xodimlar uchun tayyor havola</h2>' +
-        '<p class="muted" style="margin:0 0 12px;">Oddiy foydalanuvchilarga yuborish uchun havola (Boss va Admin maʼlumotlari koʻrinmaydi):</p>' +
-        '<button type="button" class="btn btn-soft" data-action="copy-user-link">Xodim havolasini nusxalash</button>' +
+        '<h2 class="section-title">Oddiy kirish linki (`?role=user`)</h2>' +
+        '<p class="muted" style="margin:0 0 12px;">Xodimlar telefon, ism-familiya, kod va parol bilan kiradi — sizning maʼlumotlaringiz koʻrinmaydi.</p>' +
+        '<button type="button" class="btn btn-soft" data-action="copy-user-link">Linkni nusxalash</button>' +
       '</div>' +
     '</div>';
 }
@@ -388,7 +483,7 @@ function viewForma() {
   const total = getWizardSteps(state.customQuestions).length;
   return '' +
     '<div class="card-3d wizard-card">' +
-      (isUser ? '<div class="live-banner" style="margin:0 0 16px;">Oddiy foydalanuvchi kabineti: maʼlumotlaringizni kiriting, oxirida javobni koʻrib PDF yuklab olasiz.</div>' : '') +
+      (isUser ? '<div class="live-banner" style="margin:0 0 16px;">Oddiy foydalanuvchi kabineti: byudjetni toʻldiring, javobni koʻrib PDF yuklab oling.</div>' : '') +
       '<h1 style="margin:0 0 6px;font-size:24px;font-weight:800;">Filial va masʼul maʼlumotlari</h1>' +
       '<p class="muted" style="margin:0 0 20px;">Maʼlumotlaringizni toʻldiring va savollarga oʻting.</p>' +
       '<div class="field">' +
@@ -539,7 +634,7 @@ function updateLiveIndicators() {
   }
 }
 
-/* ---------- 4. NATIJA (ODDIY FOYDALANUVCHIGA PDF + NATIJA, BOSS/ADMIN GA TELEGRAM HAM) ---------- */
+/* ---------- 4. NATIJA ---------- */
 function viewResult() {
   const j = curJavob();
   const l = curLid();
@@ -561,6 +656,7 @@ function viewResult() {
             '<div class="hero-actions">' +
               '<button type="button" class="btn btn-white" data-action="download-pdf">' + ICONS.pdf + ' PDF yuklab olish</button>' +
               '<button type="button" class="btn btn-excel" data-action="download-excel">' + ICONS.excel + ' Excel (.xlsx)</button>' +
+              '<button type="button" class="btn btn-glass" data-action="run-ai">' + ICONS.spark + ' AI Analiz qilish</button>' +
               (hasDelivery || !isUser ? '<button type="button" class="btn btn-tg" data-action="send-telegram">' + ICONS.send + (isUser ? ' Adminga yuborish' : ' Telegramga yuborish') + '</button>' : '') +
             '</div>' +
           '</div>' +
@@ -575,6 +671,7 @@ function viewResult() {
       '</div>' +
     '</div>' +
     (state.tgStatus ? '<div class="live-banner ' + (state.tgStatus === 'ok' ? 'ok' : (state.tgStatus === 'err' ? 'warn' : '')) + '" style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;" role="status"><span>' + escapeHtml(state.tgMessage) + '</span>' + (state.tgStatus === 'err' && !isUser ? '<button type="button" class="btn btn-soft" style="min-height:38px;" data-nav="' + (state.role === 'admin' ? 'bot' : 'settings') + '">Bot sozlamalari</button>' : '') + '</div>' : '') +
+    (state.aiReport ? renderAiReportCard(state.aiReport) : '') +
     '<div class="grid-kpi">' +
       '<div class="card-3d"><div class="kpi-icon">' + ICONS.users + '</div><div class="kpi-lbl">Reja tushum</div><div class="kpi-val">' + formatSom(n.tushum) + '</div><div class="kpi-sub">' + n.oquvchilar + ' nafar × ' + formatSon(n.tolov) + '</div></div>' +
       '<div class="card-3d"><div class="kpi-icon">' + ICONS.chart + '</div><div class="kpi-lbl">Jami xarajat</div><div class="kpi-val">' + formatSom(n.jami) + '</div><div class="kpi-sub">Oʻqituvchi ulushi: ' + formatFoiz(n.oqituvchiUlush) + '</div></div>' +
@@ -619,11 +716,49 @@ function viewResult() {
     '</div>';
 }
 
-/* ---------- 5. KELGAN XABARLAR / SUBMISSIONS (ADMIN + BOSS) ---------- */
+/* ---------- 4b. AI ANALIZ VA MASLAHATCHI (HAMMA UCHUN!) ---------- */
+function renderAiReportCard(rep) {
+  return '' +
+    '<div class="card-3d" style="margin-top:18px;border:1.5px solid rgba(232,78,16,0.28);">' +
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
+        '<h2 class="section-title" style="margin:0;display:flex;align-items:center;gap:8px;">' + ICONS.spark + ' AI Tahlil va Maslahatchi</h2>' +
+        '<span class="pill-status pill-' + (rep.score >= 80 ? 'yashil' : (rep.score >= 55 ? 'sariq' : 'qizil')) + '">' + escapeHtml(rep.source) + ' · ' + rep.score + '/100</span>' +
+      '</div>' +
+      '<p style="font-weight:700;margin:0 0 10px;">' + escapeHtml(rep.summary) + '</p>' +
+      (rep.rawText
+        ? '<div style="white-space:pre-line;font-size:13px;line-height:1.55;background:var(--surface-alt);padding:14px;border-radius:14px;border:1px solid var(--border);">' + escapeHtml(rep.rawText) + '</div>'
+        : '<div class="two-col" style="margin-top:10px;">' +
+            '<div><strong style="font-size:13px;">Asosiy xulosalar:</strong><ul class="alert-list" style="margin-top:6px;">' + (rep.insights.map(function (i) { return '<li>' + escapeHtml(i) + '</li>'; }).join('') || '<li>Maʼlumot yetarli emas</li>') + '</ul></div>' +
+            '<div><strong style="font-size:13px;">Tavsiya va xavflar:</strong><ul class="alert-list" style="margin-top:6px;">' + (rep.risks.concat(rep.actions).map(function (r) { return '<li>' + escapeHtml(r) + '</li>'; }).join('') || '<li>Xavf aniqlanmadi</li>') + '</ul></div>' +
+          '</div>') +
+    '</div>';
+}
+
+function viewAI() {
+  const j = curJavob();
+  const l = curLid();
+  const n = hisobla(j, state.meyorlar, state.customItems);
+  const rep = state.aiReport || RegistonAI.localDeepAnalysis(n, j, l);
+  return '' +
+    '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">AI Moliyaviy Analiz va Maslahatchi</h1>' +
+    '<p class="muted" style="margin:0 0 18px;">Hamma foydalanuvchilar uchun ochiq: joriy byudjet raqamlarini chuqur tahlil qiladi va amaliy maslahat beradi.</p>' +
+    '<div class="card-3d" style="margin-bottom:18px;">' +
+      '<div class="field"><label for="ai-q">AI Maslahatchiga savol bering</label><div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="ai-q" type="text" value="' + escapeHtml(state.aiQuestion) + '" placeholder="Masalan: Foydamni 25% ga chiqarish uchun nima qilay?" style="flex:1;min-width:200px;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:14px;"><button type="button" class="btn btn-primary" data-action="ask-ai">' + ICONS.spark + (state.aiLoading ? ' Tahlil qilinmoqda…' : ' Analiz qilish') + '</button></div></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        '<button type="button" class="btn btn-soft" style="min-height:38px;font-size:12px;" data-ai-preset="Foydamni 25% ga chiqarish uchun nechta oʻquvchi kerak?">25% marja rejasi</button>' +
+        '<button type="button" class="btn btn-soft" style="min-height:38px;font-size:12px;" data-ai-preset="Eng katta 3 xarajatimni qanday qisqartirsam boʻladi?">Xarajat qisqartirish</button>' +
+        '<button type="button" class="btn btn-soft" style="min-height:38px;font-size:12px;" data-ai-preset="Oʻqituvchi ish haqi va guruh zichligi qanday?">Oʻqituvchi ulushi</button>' +
+      '</div>' +
+    '</div>' +
+    renderAiReportCard(rep);
+}
+
+/* ---------- 5. KELGAN HISOBOTLAR (ADMIN + BOSS) ---------- */
 function viewInbox() {
+  const users = RegistonAuth.loadUsers();
   return '' +
     '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">' +
-      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Foydalanuvchilar yuborgan byudjetlar</h1><p class="muted" style="margin:4px 0 0;">Oddiy foydalanuvchilar yuborgan maʼlumotlar shu yerda va Telegramingizda koʻrinadi.</p></div>' +
+      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Kelgan byudjetlar va foydalanuvchilar</h1><p class="muted" style="margin:4px 0 0;">Roʻyxatdan oʻtganlar: ' + users.length + ' ta · Yuborilgan hisobotlar: ' + state.submissions.length + ' ta</p></div>' +
       '<button type="button" class="btn btn-excel" data-action="export-submissions-excel"' + (state.submissions.length ? '' : ' disabled') + '>' + ICONS.excel + ' Excelga yuklash</button>' +
     '</div>' +
     (state.submissions.length ? state.submissions.slice().reverse().map(function (rec, revIdx) {
@@ -641,17 +776,17 @@ function viewInbox() {
           '<button type="button" class="btn btn-excel" style="min-height:42px;padding:0 14px;" data-download-sub-xlsx="' + idx + '">Excel</button>' +
         '</div>' +
       '</div>';
-    }).join('') : '<div class="card-3d"><p class="muted" style="margin:0;">Hozircha kelgan hisobotlar yoʻq. Foydalanuvchi «Yuborish» tugmasini bosganda shu roʻyxatga va Telegramingizga tushadi.</p></div>');
+    }).join('') : '<div class="card-3d"><p class="muted" style="margin:0;">Hozircha kelgan hisobotlar yoʻq. Foydalanuvchi yuborganda shu roʻyxatga va Telegramingizga tushadi.</p></div>');
 }
 
-/* ---------- 6. ADMIN BOT PANELI (FAQAT BOT TOKEN & ID — BOSS SIRLARI YO'Q!) ---------- */
+/* ---------- 6. ADMIN BOT PANELI ---------- */
 function botCardHtml() {
   const s = state.secrets || {};
   return '' +
     '<div class="card-3d">' +
       '<h2 class="section-title" style="display:flex;align-items:center;gap:8px;">' + ICONS.bot + ' Telegram Bot va Chat ID sozlamasi</h2>' +
       '<div class="field"><label for="s-token">1. Bot Token (@BotFather dan olingan)</label><div class="input-box"><input id="s-token" type="password" placeholder="Masalan: 123456789:AA..." value="' + escapeHtml(s.botToken || '') + '"></div></div>' +
-      '<div class="field"><label for="s-chat">2. Telegram Lichka yoki Guruh/Kanal Chat ID</label><p class="field-hint">Botda /start bosgach «ID ni topish» tugmasini bosing — maʼlumotlar aynan shu Telegramga tushadi.</p><div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="s-chat" type="text" placeholder="Masalan: 123456789 yoki -100..." value="' + escapeHtml(s.chatId || '') + '" style="flex:1;min-width:170px;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:15px;font-weight:600;"><button type="button" class="btn btn-soft" data-action="detect-chat">ID ni topish</button></div></div>' +
+      '<div class="field"><label for="s-chat">2. Telegram Lichka yoki Guruh/Kanal Chat ID</label><p class="field-hint">Botda /start bosgach «ID ni topish» tugmasini bosing — maʼlumotlar va OTP kodlar shu yerdan ketadi.</p><div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="s-chat" type="text" placeholder="Masalan: 123456789 yoki -100..." value="' + escapeHtml(s.chatId || '') + '" style="flex:1;min-width:170px;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:15px;font-weight:600;"><button type="button" class="btn btn-soft" data-action="detect-chat">ID ni topish</button></div></div>' +
       '<label style="display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:13px;font-weight:600;min-height:44px;"><input id="s-pdf-too" type="checkbox" style="width:18px;height:18px;accent-color:var(--orange);"' + (s.sendPdfToo ? ' checked' : '') + '> Excel bilan birga PDF ham yuborilsin</label>' +
       '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
         '<button type="button" class="btn btn-primary" data-action="save-secrets">Saqlash</button>' +
@@ -659,10 +794,11 @@ function botCardHtml() {
       '</div>' +
       '<div id="bot-test-res" class="live-banner hidden" style="margin-bottom:12px;"></div>' +
       '<details style="border-top:1px solid var(--border);padding-top:12px;">' +
-        '<summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-2);">Qoʻshimcha: Cloudflare Worker server rejimi (ixtiyoriy)</summary>' +
+        '<summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-2);">Qoʻshimcha: Cloudflare Worker & Gemini AI kaliti (ixtiyoriy)</summary>' +
         '<div style="margin-top:12px;">' +
           '<div class="field"><label for="s-proxy">Worker URL (boʻsh qoldirsangiz yuqoridagi Bot Token ishlaydi)</label><div class="input-box"><input id="s-proxy" type="url" placeholder="Boʻsh qoldiring yoki https://..." value="' + escapeHtml(s.proxyUrl || '') + '"></div></div>' +
-          '<div class="field" style="margin-bottom:0;"><label for="s-access-key">Worker ruxsat kodi (faqat Worker ulanganda)</label><div class="input-box"><input id="s-access-key" type="password" placeholder="Worker ulanganda yoziladi" value="' + escapeHtml(s.accessKey || '') + '"></div></div>' +
+          '<div class="field"><label for="s-access-key">Worker ruxsat kodi (faqat Worker ulanganda)</label><div class="input-box"><input id="s-access-key" type="password" placeholder="Worker ulanganda yoziladi" value="' + escapeHtml(s.accessKey || '') + '"></div></div>' +
+          '<div class="field" style="margin-bottom:0;"><label for="s-gemini">Gemini AI API kaliti (jonli AI maslahatchi uchun, ixtiyoriy)</label><div class="input-box"><input id="s-gemini" type="password" placeholder="AIza... (boʻsh boʻlsa bepul lokal AI ishlaydi)" value="' + escapeHtml(s.geminiKey || '') + '"></div></div>' +
         '</div>' +
       '</details>' +
     '</div>';
@@ -671,19 +807,19 @@ function botCardHtml() {
 function viewBotAdminOnly() {
   return '' +
     '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Admin Bot boshqaruvi</h1>' +
-    '<p class="muted" style="margin:0 0 20px;">Bot Token va Chat ID ni kiriting — barcha foydalanuvchilar kiritgan hisobotlar shu Telegramga tushadi.</p>' +
+    '<p class="muted" style="margin:0 0 20px;">Bot Token va Chat ID ni kiriting — foydalanuvchi hisobotlari Telegramingizga tushadi.</p>' +
     '<div class="two-col">' +
       botCardHtml() +
       '<div class="card-3d">' +
-        '<h2 class="section-title">Oddiy foydalanuvchilarga havola</h2>' +
-        '<p class="muted" style="margin:0 0 12px;">Foydalanuvchilar bu havola orqali kirganda faqat byudjet toʻldirib PDF oladi — admin va boss maʼlumotlari koʻrinmaydi.</p>' +
-        '<div class="field"><label for="staff-link">Xodim havolasi</label><div class="input-box"><input id="staff-link" type="text" readonly value="' + escapeHtml(buildUserShareLink()) + '"></div></div>' +
-        '<button type="button" class="btn btn-soft" data-action="copy-user-link">Havolani nusxalash</button>' +
+        '<h2 class="section-title">Oddiy foydalanuvchilarga link</h2>' +
+        '<p class="muted" style="margin:0 0 12px;">Bu link orqali kirganda Login/Parol + OTP ishlaydi, admin va boss narsalari koʻrinmaydi.</p>' +
+        '<div class="field"><label for="staff-link">Xodim linki</label><div class="input-box"><input id="staff-link" type="text" readonly value="' + escapeHtml(buildUserShareLink()) + '"></div></div>' +
+        '<button type="button" class="btn btn-soft" data-action="copy-user-link">Linkni nusxalash</button>' +
       '</div>' +
     '</div>';
 }
 
-/* ---------- 7. BOSS ARXIVI (FAQAT BOSS) ---------- */
+/* ---------- 7. BOSS ARXIVI ---------- */
 function viewArchive() {
   return '' +
     '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">' +
@@ -708,7 +844,7 @@ function viewArchive() {
           '<button type="button" class="btn btn-danger" style="min-height:44px;padding:0 14px;" data-del-archive="' + idx + '">Oʻchirish</button>' +
         '</div>' +
       '</div>';
-    }).join('') : '<div class="card-3d"><p class="muted" style="margin:0;">Hozircha arxiv boʻsh. Natija ekranida «Arxivga saqlash» tugmasini bosing.</p></div>');
+    }).join('') : '<div class="card-3d"><p class="muted" style="margin:0;">Hozircha arxiv boʻsh.</p></div>');
 }
 
 /* ---------- 8. BOSS SOZLAMALARI ---------- */
@@ -793,7 +929,8 @@ function renderPinScreen(targetRole) {
   if (asUserBtn) {
     asUserBtn.addEventListener('click', function () {
       state.role = 'user';
-      state.view = 'forma';
+      const sess = RegistonAuth.getSession();
+      state.view = (sess && sess.role === 'user') ? 'forma' : 'auth';
       state.unlocked = true;
       state.pinBuffer = '';
       saveState();
@@ -885,7 +1022,6 @@ async function handleSendTelegram() {
     const l = curLid();
     const n = hisobla(j, state.meyorlar, state.customItems);
 
-    // Har yuborish Admin + Boss kiruvchi qutisiga ham tushadi
     state.submissions.push({
       savedAt: hozirVaqt(),
       javob: JSON.parse(JSON.stringify(j)),
@@ -929,6 +1065,7 @@ function syncSecretsFromDom() {
   const c = document.getElementById('s-chat');
   const p = document.getElementById('s-proxy');
   const k = document.getElementById('s-access-key');
+  const g = document.getElementById('s-gemini');
   const pdf = document.getElementById('s-pdf-too');
   if (!t || !c) return;
   state.secrets = {
@@ -936,6 +1073,7 @@ function syncSecretsFromDom() {
     chatId: c.value.trim(),
     proxyUrl: p ? p.value.trim() : '',
     accessKey: k ? k.value.trim() : '',
+    geminiKey: g ? g.value.trim() : '',
     sendPdfToo: pdf ? pdf.checked : false
   };
   if (state.secrets.proxyUrl) { state.userWorkerUrl = state.secrets.proxyUrl; saveState(); }
@@ -952,13 +1090,41 @@ function bindEvents() {
     });
   });
 
+  document.querySelectorAll('[data-auth-tab]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      state.authMode = el.getAttribute('data-auth-tab');
+      render();
+    });
+  });
+
+  // Auth form inputs
+  const af = document.getElementById('a-fname');
+  if (af) af.addEventListener('input', function () { state.authDraft.firstName = af.value; });
+  const al = document.getElementById('a-lname');
+  if (al) al.addEventListener('input', function () { state.authDraft.lastName = al.value; });
+  const ap = document.getElementById('a-phone') || document.getElementById('l-phone');
+  if (ap) ap.addEventListener('input', function () {
+    let r = raqamlar(ap.value);
+    if (r.length > 9 && r.startsWith('998')) r = r.slice(3);
+    r = r.slice(0, 9);
+    state.authDraft.phone = r;
+    ap.value = telFormat(r);
+  });
+  const apass = document.getElementById('a-pass') || document.getElementById('l-pass');
+  if (apass) apass.addEventListener('input', function () { state.authDraft.password = apass.value; });
+  const atg = document.getElementById('a-tgid');
+  if (atg) atg.addEventListener('input', function () { state.authDraft.tgChatId = atg.value.trim(); });
+  const aotp = document.getElementById('a-otp');
+  if (aotp) aotp.addEventListener('input', function () { state.authDraft.otpCode = aotp.value.trim(); });
+
   document.querySelectorAll('[data-switch-role]').forEach(function (el) {
     el.addEventListener('click', function () {
       const target = el.getAttribute('data-switch-role');
       if (target === state.role) return;
       if (target === 'user') {
         state.role = 'user';
-        state.view = 'forma';
+        const sess = RegistonAuth.getSession();
+        state.view = (sess && sess.role === 'user') ? 'forma' : 'auth';
         state.unlocked = true;
         saveState();
         render();
@@ -1026,9 +1192,19 @@ function bindEvents() {
     saveState();
   });
 
-  ['s-token', 's-chat', 's-proxy', 's-access-key', 's-pdf-too'].forEach(function (id) {
+  ['s-token', 's-chat', 's-proxy', 's-access-key', 's-gemini', 's-pdf-too'].forEach(function (id) {
     const el = document.getElementById(id);
     if (el) el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', syncSecretsFromDom);
+  });
+
+  const aiQ = document.getElementById('ai-q');
+  if (aiQ) aiQ.addEventListener('input', function () { state.aiQuestion = aiQ.value; });
+  document.querySelectorAll('[data-ai-preset]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      state.aiQuestion = el.getAttribute('data-ai-preset');
+      const box = document.getElementById('ai-q');
+      if (box) box.value = state.aiQuestion;
+    });
   });
 
   const selOy = document.getElementById('sel-oy');
@@ -1087,19 +1263,79 @@ function bindEvents() {
       const j = curJavob();
       const l = curLid();
 
-      if (act === 'start-new') {
+      if (act === 'send-otp') {
+        const err = document.getElementById('auth-err');
+        const d = state.authDraft;
+        if (d.firstName.trim().length < 2 || d.lastName.trim().length < 2) { err.textContent = 'Ism va familiyangizni kiriting.'; err.classList.remove('hidden'); return; }
+        if (d.phone.length !== 9) { err.textContent = 'Telefon raqamni 9 xona kiriting.'; err.classList.remove('hidden'); return; }
+        if (d.password.length < 4) { err.textContent = 'Kamida 4 belgili parol kiriting.'; err.classList.remove('hidden'); return; }
+        err.classList.add('hidden');
+        const targetSec = state.userWorkerUrl ? { proxyUrl: state.userWorkerUrl, accessKey: state.secrets.accessKey } : state.secrets;
+        const r = await RegistonAuth.sendOtp({ firstName: d.firstName, lastName: d.lastName, phone: d.phone, tgChatId: d.tgChatId, role: 'user' }, targetSec);
+        if (r.ok) {
+          state.otpSent = true;
+          state.otpStatus = r.message;
+          render();
+          toast('Tasdiqlash kodi yuborildi!');
+        } else {
+          err.textContent = r.sabab;
+          err.classList.remove('hidden');
+        }
+      } else if (act === 'verify-register') {
+        const err = document.getElementById('auth-err');
+        const d = state.authDraft;
+        const chk = await RegistonAuth.verifyOtp(d.otpCode);
+        if (!chk.ok) { err.textContent = chk.sabab; err.classList.remove('hidden'); return; }
+        try {
+          const u = await RegistonAuth.registerUser({
+            firstName: d.firstName, lastName: d.lastName, phone: d.phone, password: d.password, tgChatId: d.tgChatId, role: 'user'
+          });
+          state.userLid.ism = (u.firstName + ' ' + u.lastName).trim();
+          state.userLid.tel = u.phone;
+          state.otpSent = false;
+          state.view = 'forma';
+          saveState();
+          render();
+          toast('Xush kelibsiz, ' + u.firstName + '!');
+        } catch (e) {
+          err.textContent = e.message;
+          err.classList.remove('hidden');
+        }
+      } else if (act === 'login-user') {
+        const err = document.getElementById('auth-err');
+        const d = state.authDraft;
+        const r = await RegistonAuth.loginWithPassword(d.phone, d.password, 'user');
+        if (!r.ok) { err.textContent = r.sabab; err.classList.remove('hidden'); return; }
+        state.userLid.ism = (r.user.firstName + ' ' + r.user.lastName).trim();
+        state.userLid.tel = r.user.phone;
+        state.view = 'forma';
+        saveState();
+        render();
+        toast('Xush kelibsiz, ' + r.user.firstName + '!');
+      } else if (act === 'logout-user') {
+        RegistonAuth.logout();
+        state.view = 'auth';
+        state.otpSent = false;
+        render();
+        toast('Tizimdan chiqildi');
+      } else if (act === 'start-new') {
         setCurJavob(defaultJavob(state.role === 'user'));
         l.kod = '';
         l.yangilangan = false;
-        if (state.role === 'user') { l.filial = ''; l.ism = ''; l.tel = ''; }
+        if (state.role === 'user') {
+          const sess = RegistonAuth.getSession();
+          l.filial = '';
+          l.ism = sess ? (sess.firstName + ' ' + sess.lastName).trim() : '';
+          l.tel = sess ? sess.phone : '';
+        }
         state.step = 0;
         state.view = 'forma';
         saveState();
         render();
       } else if (act === 'copy-user-link') {
         const link = buildUserShareLink();
-        try { await navigator.clipboard.writeText(link); toast('Foydalanuvchi havolasi nusxalandi!'); }
-        catch (_) { toast('Havolani qoʻlda nusxalang'); }
+        try { await navigator.clipboard.writeText(link); toast('Oddiy kirish linki nusxalandi!'); }
+        catch (_) { toast('Linkni qoʻlda nusxalang'); }
       } else if (act === 'forma-next') {
         const err = document.getElementById('forma-err');
         if (!l.filial || l.filial.trim().length < 3) { err.textContent = 'Filialni tanlang.'; err.classList.remove('hidden'); return; }
@@ -1147,6 +1383,15 @@ function bindEvents() {
         await handleDownloadPdf();
       } else if (act === 'send-telegram') {
         await handleSendTelegram();
+      } else if (act === 'run-ai' || act === 'ask-ai') {
+        state.aiLoading = true;
+        render();
+        const calc = hisobla(j, state.meyorlar, state.customItems);
+        const sec = state.userWorkerUrl ? Object.assign({}, state.secrets, { proxyUrl: state.userWorkerUrl }) : state.secrets;
+        state.aiReport = await RegistonAI.analyze(calc, j, l, sec, act === 'ask-ai' ? state.aiQuestion : '');
+        state.aiLoading = false;
+        render();
+        toast('AI tahlil tayyor!');
       } else if (act === 'save-archive') {
         await ensureMetaCodes();
         state.archive.push({

@@ -6,6 +6,8 @@ const ASSETS = [
   './manifest.webmanifest',
   './js/engine.js',
   './js/security.js',
+  './js/auth.js',
+  './js/ai.js',
   './js/excel.js',
   './js/pdf.js',
   './js/telegram.js',
