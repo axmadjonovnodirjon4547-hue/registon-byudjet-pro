@@ -156,5 +156,33 @@ const RegistonTelegram = (function () {
     return { ok: true };
   }
 
-  return { buildMessageHtml, testConnection, sendReport };
+  async function detectChats(botToken) {
+    const token = String(botToken || '').trim();
+    if (!/^\d+:[A-Za-z0-9_-]{25,}$/.test(token)) {
+      return { ok: false, sabab: 'Avval toʻgʻri Bot Token kiriting.' };
+    }
+    try {
+      const res = await fetch('https://api.telegram.org/bot' + token + '/getUpdates?limit=20');
+      const data = await res.json();
+      if (!data.ok) return { ok: false, sabab: data.description || 'getUpdates xatosi' };
+      const chats = {};
+      (data.result || []).forEach(function (u) {
+        const msg = u.message || u.channel_post || u.my_chat_member;
+        const c = msg && msg.chat;
+        if (c && c.id !== undefined) {
+          const title = c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || ('@' + (c.username || c.id));
+          chats[String(c.id)] = { id: String(c.id), type: c.type, title: title };
+        }
+      });
+      const list = Object.values(chats);
+      if (!list.length) {
+        return { ok: false, sabab: 'Hali xabar topilmadi. Botga /start bosing yoki guruhga «salom» yozib qayta bosing.' };
+      }
+      return { ok: true, chats: list };
+    } catch (_) {
+      return { ok: false, sabab: 'Telegram serveriga ulanib boʻlmadi.' };
+    }
+  }
+
+  return { buildMessageHtml, testConnection, sendReport, detectChats };
 })();

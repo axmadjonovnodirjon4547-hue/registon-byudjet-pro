@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registon-byudjet-pro-v1';
+const CACHE_NAME = 'registon-byudjet-pro-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -35,15 +35,16 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Network-first: internet borida doim eng yangi kodni oladi, internetsiz paytda keshdan ishlaydi
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request).then((resp) => {
+    fetch(e.request).then((resp) => {
       const copy = resp.clone();
       caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
       return resp;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => caches.match(e.request).then((c) => c || caches.match('./index.html')))
   );
 });

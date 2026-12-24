@@ -527,7 +527,7 @@ function viewSettings() {
           '<div class="field"><label for="s-proxy">Cloudflare Worker URL (Eng xavfsiz)</label><p class="field-hint">Worker ulanganda Bot Token telefondan umuman olib tashlanadi.</p><div class="input-box"><input id="s-proxy" type="url" placeholder="https://registon-byudjet-bot.xxx.workers.dev" value="' + escapeHtml(s.proxyUrl || '') + '"></div></div>' +
           '<div class="field"><label for="s-access-key">Worker ruxsat kodi (X-Registon-Key, ixtiyoriy)</label><div class="input-box"><input id="s-access-key" type="password" placeholder="Maxfiy ruxsat kodi" value="' + escapeHtml(s.accessKey || '') + '"></div></div>' +
           '<div class="field"><label for="s-token">Yoki toʻgʻridan-toʻgʻri Bot Token (@BotFather)</label><div class="input-box"><input id="s-token" type="password" placeholder="123456789:AA..." value="' + escapeHtml(s.botToken || '') + '"></div></div>' +
-          '<div class="field"><label for="s-chat">Guruh Chat ID</label><div class="input-box"><input id="s-chat" type="text" placeholder="-1001234567890" value="' + escapeHtml(s.chatId || '') + '"></div></div>' +
+          '<div class="field"><label for="s-chat">Lichka (oʻzingiz) yoki Guruh/Kanal Chat ID</label><p class="field-hint">Botda /start bosgan boʻlsangiz, «ID ni topish» tugmasini bosing — shaxsiy lichka ID si ham chiqadi.</p><div style="display:flex;gap:8px;"><input id="s-chat" type="text" placeholder="Masalan: 123456789 yoki -100..." value="' + escapeHtml(s.chatId || '') + '" style="flex:1;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:15px;font-weight:600;"><button type="button" class="btn btn-soft" data-action="detect-chat">ID ni topish</button></div></div>' +
           '<label style="display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:13px;font-weight:600;min-height:44px;"><input id="s-pdf-too" type="checkbox" style="width:18px;height:18px;accent-color:var(--orange);"' + (s.sendPdfToo ? ' checked' : '') + '> Excel bilan birga PDF ham yuborilsin</label>' +
           '<div style="display:flex;flex-wrap:wrap;gap:10px;">' +
             '<button type="button" class="btn btn-primary" data-action="save-secrets">Saqlash</button>' +
@@ -860,6 +860,21 @@ function bindEvents() {
         await RegistonSecurity.saveSecrets(state.secrets, state.sessionPin);
         toast('Sozlamalar AES-256 bilan shifrlanib saqlandi!');
         render();
+      } else if (act === 'detect-chat') {
+        const tok = document.getElementById('s-token').value.trim();
+        const out = document.getElementById('bot-test-res');
+        out.className = 'live-banner';
+        out.textContent = 'Telegram chatlar qidirilmoqda…';
+        out.classList.remove('hidden');
+        const r = await RegistonTelegram.detectChats(tok);
+        if (r.ok && r.chats.length) {
+          document.getElementById('s-chat').value = r.chats[0].id;
+          out.className = 'live-banner ok';
+          out.textContent = 'Topildi: ' + r.chats.map(function (c) { return c.title + ' (' + c.type + ': ' + c.id + ')'; }).join(' | ');
+        } else {
+          out.className = 'live-banner warn';
+          out.textContent = r.sabab;
+        }
       } else if (act === 'test-bot') {
         const tempSecrets = {
           botToken: document.getElementById('s-token').value.trim(),
