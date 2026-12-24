@@ -27,7 +27,8 @@ const ICONS = {
   bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="11" rx="3"/><path d="M12 2v6M8 13h.01M16 13h.01"/></svg>',
   save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
-  sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>'
+  sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+  registonBook: '<svg viewBox="0 0 90 68" fill="none" aria-hidden="true"><path d="M0 37 V23 C0 14 9 9 20 10 C30 11 35 19 37 32 L37 44 C26 33 11 33 0 37 Z" fill="currentColor"/><path d="M39 44 V31 C40 17 48 11 63 10 C75 9 83 6 89 0 C89 19 79 29 63 32 C51 34 44 38 39 44 Z" fill="currentColor"/><rect x="0" y="48" width="79" height="18" fill="currentColor"/></svg>'
 };
 
 function defaultJavob() {
@@ -170,6 +171,7 @@ function render() {
         '<div class="sec-pill' + (pinOn ? ' on' : '') + '"><span style="display:inline-flex;align-items:center;gap:6px;">' + ICONS.lock.replace('<svg ', '<svg width="14" height="14" ') + ' PIN Qulf</span><span>' + (pinOn ? 'Yoqilgan' : 'Oʻchiq') + '</span></div>' +
         '<div class="sec-pill' + (tgOn ? ' on' : '') + '"><span style="display:inline-flex;align-items:center;gap:6px;">' + ICONS.bot.replace('<svg ', '<svg width="14" height="14" ') + ' Telegram Excel</span><span>' + (tgOn ? 'Ulangan' : 'Sozlanmagan') + '</span></div>' +
         (pinOn ? '<button type="button" class="btn btn-soft" style="min-height:40px;font-size:12px;" data-action="lock-now">' + ICONS.lock + ' Qulflash</button>' : '') +
+        '<div class="muted" style="font-size:11px;text-align:center;margin-top:4px;">@registan_dangara · 90 990 27 00</div>' +
       '</div>' +
     '</aside>' +
     '<div class="main-wrap">' +
@@ -211,7 +213,7 @@ function viewHome() {
         '<div class="hero-glare"></div>' +
         '<div class="hero-grid">' +
           '<div>' +
-            '<div class="hero-eyebrow">' + ICONS.shield + ' <span>' + escapeHtml(state.lid.filial) + ' · ' + escapeHtml(oyNomi(state.javob.oy)) + '</span></div>' +
+            '<div class="hero-eyebrow">' + ICONS.registonBook + ' <span>' + escapeHtml(state.lid.filial) + ' · ' + escapeHtml(oyNomi(state.javob.oy)) + '</span></div>' +
             '<h1 class="hero-title">Filial byudjetini 3D tahlil va Excel Bot bilan boshqaring</h1>' +
             '<p class="hero-sub">AES-256 shifrlash, PIN qulf, 5 varaqli professional Excel (.xlsx), PDF va Telegram Bot integratsiyasi — Android, macOS va iPhone uchun.</p>' +
             '<div class="hero-actions">' +

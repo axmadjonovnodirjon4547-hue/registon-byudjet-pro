@@ -25,14 +25,14 @@
 :root {
   --orange: #E84E10;
   --orange-bright: #FF6A2B;
-  --orange-deep: #A62F05;
-  --orange-mid: #DE4900;
-  --orange-soft: #FFF1EB;
+  --orange-deep: #8F2700;
+  --orange-mid: #C03901;
+  --orange-soft: #F4ECE7;
   --orange-glow: rgba(232, 78, 16, 0.28);
 
-  --bg: #F6F4F2;
+  --bg: #F7F7F7;
   --surface: #FFFFFF;
-  --surface-alt: #FAF8F6;
+  --surface-alt: #F4F4F4;
   --border: rgba(29, 29, 27, 0.08);
   --border-strong: rgba(29, 29, 27, 0.14);
 
@@ -164,7 +164,7 @@ body {
 }
 
 .nav-btn.active {
-  background: linear-gradient(135deg, var(--orange) 0%, #F47A2C 100%);
+  background: linear-gradient(135deg, #E84E10 0%, #C03901 100%);
   color: #fff;
   box-shadow: var(--shadow-3d-orange);
   transform: translateY(-1px);
@@ -288,7 +288,7 @@ body {
 .dock-btn svg { width: 20px; height: 20px; }
 
 .dock-btn.active {
-  background: linear-gradient(145deg, var(--orange), #F47A2C);
+  background: linear-gradient(145deg, #E84E10, #C03901);
   color: #fff;
   box-shadow: 0 8px 18px var(--orange-glow);
   transform: translateY(-2px);
@@ -310,12 +310,12 @@ body {
   border-radius: var(--radius-lg);
   padding: 24px;
   color: #fff;
-  background: linear-gradient(135deg, #A62F05 0%, #DE4900 48%, #F47A2C 100%);
+  background: linear-gradient(135deg, #E84E10 0%, #C03901 52%, #8F2700 100%);
   box-shadow: var(--shadow-3d-orange);
   transform-style: preserve-3d;
   transition: transform 0.18s ease-out, box-shadow 0.25s ease;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   width: 100%;
   max-width: 100%;
 }
