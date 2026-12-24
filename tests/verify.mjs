@@ -129,6 +129,22 @@ const chegRes = eng.hisobla({ oquvchilar: 100, tolov: 500000, chegirmaSoni: 20, 
 assert.equal(chegRes.chegirmaSumma, 2500000);
 assert.equal(chegRes.tushum, 47500000);
 
+// 9. Qisman foizli Olimpiada loyihasi (70% grant * 3 oy * 30 nafar * 520 000: talaba 30% to'laydi!)
+const partialGrant = eng.hisobla({
+  oquvchilar: 500,
+  tolov: 520000,
+  grantLoyihaNom: 'Olimpiada',
+  grantFan: 'Matematika',
+  grantNarx: 520000,
+  grantSoni: 30,
+  grantFoiz: 70,
+  grantMuddatOy: 3,
+  grantUstozFoiz: 30
+});
+assert.equal(partialGrant.grantTushumOylik, 4680000, '70% grantda oʻquvchi 30% = 4 680 000 toʻlaydi');
+assert.equal(partialGrant.grantSofOylikTasir, 0, 'Tushum 30% va ustoz 30% teng = 0');
+assert.equal(partialGrant.tushum, 260000000 + 4680000);
+
 console.log('✅ ALL CORE, GRANT & CHEGIRMA TESTS PASSED!');
 
 console.log('✅ ALL TESTS PASSED!');

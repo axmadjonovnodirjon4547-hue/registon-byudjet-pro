@@ -89,15 +89,20 @@ const RegistonAI = (function () {
 
     // 7. Grant / Olimpiada va Chegirma ta'siri (+ yoki - tahlil)
     if (n.grantSoni > 0 || n.grantJamiXarajat > 0) {
+      const loyihaSarlavha = (n.grantLoyihaNom || 'Grant') + (n.grantFan ? ' · ' + n.grantFan : '');
       insights.push(
-        'Grant loyihasi (' + (n.grantFan || 'Fan') + '): Jami aktiv ' + n.jamiAktivOquvchi + ' nafar (' + n.oquvchilar + ' pulli + ' + n.grantSoni +
-        ' bepul grant). Grantdan kassa tushumi 0, ustoz oyligi xarajati (' + n.grantUstozFoiz + '%) ' + formatMlnSom(n.grantUstozXarajat) +
-        (n.grantLoyihaXarajat > 0 ? ' + loyiha xarajati ' + formatMlnSom(n.grantLoyihaXarajat) : '') + '.'
+        'Loyiha (' + loyihaSarlavha + ', ' + n.grantFoiz + '% grant × ' + n.grantMuddatOy + ' oy): Jami aktiv ' + n.jamiAktivOquvchi +
+        ' nafar (' + n.oquvchilar + ' pulli + ' + n.grantSoni + ' grant). Grant talabalaridan tushum: ' + formatMlnSom(n.grantTushumOylik) +
+        '/oy, ustoz oyligi (' + n.grantUstozFoiz + '%): ' + formatMlnSom(n.grantUstozXarajat) + '/oy (' + n.grantMuddatOy + ' oyda: ' + formatMlnSom(n.grantMuddatJamiTasir) + ').'
       );
-      risks.push(
-        'Grant joriy oyda sof foydani ' + formatMlnSom(-n.grantJamiXarajat) + ' ga kamaytiradi (aktiv oʻsgani bilan tushum oʻzgarmaydi).'
-      );
-      if (n.grantQoplashOquvchi > 0) {
+      if (n.grantSofOylikTasir < 0) {
+        risks.push(
+          loyihaSarlavha + ' joriy oyda sof foydani ' + formatMlnSom(n.grantSofOylikTasir) + ' ga kamaytiradi (aktiv oʻsdi, xarajat qoʻshildi).'
+        );
+      } else if (n.grantSofOylikTasir > 0) {
+        insights.push(loyihaSarlavha + ' qisman toʻlov hisobiga ustoz xarajatini qoplab +' + formatMlnSom(n.grantSofOylikTasir) + ' foyda bermoqda.');
+      }
+      if (n.grantSofOylikTasir < 0 && n.grantQoplashOquvchi > 0) {
         actions.push('Grant zararini qoplash uchun keyingi oyda kamida ' + n.grantQoplashOquvchi + ' nafar pulli oʻquvchini saqlab qolish shart.');
       }
     }

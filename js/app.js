@@ -32,16 +32,18 @@ const ICONS = {
   save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
   sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
-  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h20L20 7l-4 5-4-7-4 7-4-5-2 11z"/></svg>',
-  coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.1 1.3-2 3-2s3 .9 3 2-1.3 2-3 2-3 .9-3 2 1.3 2 3 2 3-.9 3-2"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="cr3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFFBEB"/><stop offset="50%" stop-color="#FDE68A"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient></defs><path d="M2 18h20L20 7l-4 5-4-7-4 7-4-5-2 11z" fill="url(#cr3d)" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/><rect x="3" y="18.5" width="18" height="2.4" rx="1.2" fill="#FFFFFF" opacity=".9"/></svg>',
+  shield3d: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L4 6v5.8c0 5.1 3.4 9.2 8 10.2 4.6-1 8-5.1 8-10.2V6l-8-3.5z" fill="rgba(255,255,255,0.22)" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12.2l2 2 4-4.2" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  user3d: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 8.9l6-.9z" fill="rgba(255,255,255,0.26)" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FEF3C7" stroke="#E84E10"/><path d="M12 7v10M9.5 9.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 2-2.5 2-2.5.9-2.5 2 1.1 2 2.5 2 2.5-.9 2.5-2" stroke="#1D1D1B"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>',
   chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
   registonBook: '<svg viewBox="0 0 90 68" fill="none" aria-hidden="true"><path d="M0 37 V23 C0 14 9 9 20 10 C30 11 35 19 37 32 L37 44 C26 33 11 33 0 37 Z" fill="currentColor"/><path d="M39 44 V31 C40 17 48 11 63 10 C75 9 83 6 89 0 C89 19 79 29 63 32 C51 34 44 38 39 44 Z" fill="currentColor"/><rect x="0" y="48" width="79" height="18" fill="currentColor"/></svg>'
 };
 
 const ROLE_META = {
-  user: { label: 'Xodim', title: 'Oddiy foydalanuvchi kabineti', icon: ICONS.users, badgeClass: 'role-pill-user' },
-  admin: { label: 'Admin', title: 'Admin kabineti (Moliya nazoratchisi)', icon: ICONS.shield, badgeClass: 'role-pill-admin' },
+  user: { label: 'Xodim', title: 'Oddiy foydalanuvchi kabineti', icon: ICONS.user3d, badgeClass: 'role-pill-user' },
+  admin: { label: 'Admin', title: 'Admin kabineti (Moliya nazoratchisi)', icon: ICONS.shield3d, badgeClass: 'role-pill-admin' },
   boss: { label: 'Boss', title: 'Boss kabineti (Toʻliq nazorat)', icon: ICONS.crown, badgeClass: 'role-pill-boss' }
 };
 
@@ -394,6 +396,16 @@ function render() {
 
   const openCmtCnt = (state.comments || []).filter(function (c) { return c.status !== 'answered'; }).length;
   const cmtBtnLabel = role === 'user' ? 'Izoh / Muammo' : ('Murojaatlar' + (openCmtCnt ? ' (' + openCmtCnt + ')' : ''));
+  const board = state.serverLeaderboard || buildLeaderboard(state.submissions, state.meyorlar, state.customItems);
+  const sess = RegistonAuth.getSession();
+  const meKey = String((sess && sess.phone) || curLid().tel || (sess && (sess.firstName + ' ' + sess.lastName)) || curLid().ism || '').trim().toLowerCase();
+  const myRankRow = board.find(function (r) {
+    const rN = String(r.name || '').trim().toLowerCase();
+    return (meKey && r.key === meKey) || (meKey && rN === meKey);
+  });
+  const curN = hisobla(curJavob(), state.meyorlar, state.customItems);
+  const myCoins = myRankRow ? myRankRow.coins : (curN.tushum > 0 ? hisoblaCoin(curN, { javob: curJavob() }) : 0);
+  const medalTxt = myRankRow ? (myRankRow.rank === 1 ? '🥇 #1' : myRankRow.rank === 2 ? '🥈 #2' : myRankRow.rank === 3 ? '🥉 #3' : ('#' + myRankRow.rank)) : '';
 
   const curProf = activeProfileData();
   const profPill = curProf
@@ -431,11 +443,16 @@ function render() {
       '<header class="mobile-header">' +
         '<img src="assets/logo.png" alt="Registon">' +
         '<div style="display:flex;gap:8px;align-items:center;">' +
+          '<button type="button" class="coin-corner-pill" style="padding:5px 10px;font-size:12px;" data-nav="coins">' + ICONS.coin + myCoins + ' Coin</button>' +
           '<span class="role-pill ' + rm.badgeClass + '">' + escapeHtml(rm.label) + '</span>' +
           '<button type="button" class="icon-chip" data-nav="comments" aria-label="Izoh va murojaat">' + ICONS.chat + '</button>' +
           (!urlLocked ? '<button type="button" class="icon-chip" data-nav="profiles" aria-label="Profillar">' + ICONS.lock + '</button>' : '') +
         '</div>' +
       '</header>' +
+      '<div class="top-coin-bar">' +
+        '<span class="role-pill ' + rm.badgeClass + '">' + rm.icon.replace('<svg ', '<svg aria-hidden="true" ') + escapeHtml(rm.label) + '</span>' +
+        '<button type="button" class="coin-corner-pill" data-nav="coins" title="Registon Coin & Top-3 Reyting">' + ICONS.coin + '<span>' + myCoins + ' Coin</span>' + (medalTxt ? '<span class="muted" style="font-size:11px;font-weight:800;">' + medalTxt + '</span>' : '') + '</button>' +
+      '</div>' +
       '<main class="main-content" id="main-content">' + contentHtml + '</main>' +
     '</div>' +
     '<nav class="mobile-dock" style="grid-template-columns:repeat(' + Math.min(navItems.length, 5) + ', 1fr);" aria-label="Pastki menyu">' +
@@ -543,7 +560,7 @@ function viewCoins() {
   const medals = ['🥇 1-oʻrin', '🥈 2-oʻrin', '🥉 3-oʻrin'];
   const hasServer = !!(effectiveUserSecrets().proxyUrl);
   return '' +
-    '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">' +
+    '<div class="page-3d-banner">' +
       '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Registon Coin va Reyting</h1><p class="muted" style="margin:4px 0 0;">Halol mehnat ballari: byudjet topshirish (+20), Yashil marja (+50), Tasdiqlash (+30), AI analiz (+10).</p></div>' +
       (hasServer ? '<button type="button" class="btn btn-soft" data-action="refresh-leaderboard">Reytingni yangilash</button>' : '') +
     '</div>' +
@@ -788,28 +805,42 @@ function viewWizard() {
         if (val === undefined || val === null || val === '') return def === undefined ? '' : String(def);
         return String(val);
       };
+      const gLn = j.grantLoyihaNom || '';
       const gf = j.grantFan || '';
       const gnStr = j.grantNarx ? formatSon(j.grantNarx) : '';
       const gsStr = j.grantSoni ? formatSon(j.grantSoni) : '';
+      const gFoiz = (j.grantFoiz !== undefined && j.grantFoiz !== '' && j.grantFoiz !== null) ? Number(j.grantFoiz) : 100;
+      const gOy = Number(j.grantMuddatOy) || 3;
       const guPct = pctVal(j.grantUstozFoiz, 30);
       const glStr = j.grantLoyihaXarajat ? formatSon(j.grantLoyihaXarajat) : '';
       const csStr = j.chegirmaSoni ? formatSon(j.chegirmaSoni) : '';
       const cfPct = pctVal(j.chegirmaFoiz, '');
-      const hasProj = !!(gf || j.grantSoni || j.chegirmaSoni || j.grantLoyihaXarajat);
+      const hasProj = !!(gLn || gf || j.grantSoni || j.chegirmaSoni || j.grantLoyihaXarajat);
 
       body += '<div id="live-tushum" class="live-banner"></div>' +
         '<details style="margin-top:16px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--border-strong);background:var(--surface-alt);"' + (hasProj ? ' open' : '') + '>' +
-          '<summary style="cursor:pointer;font-size:14px;font-weight:800;color:var(--ink);">Grant loyihasi (IELTS / Fan) va Chegirmali oʻquvchilar (ixtiyoriy)</summary>' +
-          '<p class="muted" style="margin:6px 0 12px;font-size:12px;">Bepul grantlar aktiv oʻquvchi sonini oshiradi, lekin real tushum kirmaydi — ustozga 30% oylik avtomatik xarajatga qoʻshiladi.</p>' +
+          '<summary style="cursor:pointer;font-size:14px;font-weight:800;color:var(--ink);">Loyihalar (Olimpiada / Grant %) va Chegirmali oʻquvchilar (ixtiyoriy)</summary>' +
+          '<p class="muted" style="margin:6px 0 12px;font-size:12px;">100%, 70%, 50%, 30%, 20% grantlar va muddatini kiriting — ustoz 30% ulushi xarajatga qoʻshiladi, talaba ulushi real tushumda koʻrinadi.</p>' +
           '<div class="two-col" style="gap:10px;">' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantFan">Grant / Olimpiada fani</label><div class="input-box"><input id="inp-grantFan" list="dl-grant-fan" type="text" placeholder="Masalan: IELTS, Matematika, Ona tili" value="' + escapeHtml(gf) + '"></div><datalist id="dl-grant-fan"><option value="IELTS"><option value="Ingliz tili"><option value="Matematika"><option value="Ona tili"><option value="Rus tili"><option value="Arab tili"><option value="Olimpiada"></datalist></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantNarx">Shu kurs narxi (1 oy)</label><div class="input-box has-unit"><input id="inp-grantNarx" data-num="grantNarx" type="text" inputmode="numeric" placeholder="520 000" value="' + escapeHtml(gnStr) + '"><span class="input-unit">soʻm</span></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantSoni">Bepul grant oʻquvchilar soni</label><div class="input-box has-unit"><input id="inp-grantSoni" data-num="grantSoni" type="text" inputmode="numeric" placeholder="30" value="' + escapeHtml(gsStr) + '"><span class="input-unit">nafar</span></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantUstozFoiz">Grantda ustoz ulushi (%)</label><div class="input-box has-unit"><input id="inp-grantUstozFoiz" data-num-pct="grantUstozFoiz" type="number" min="0" max="100" value="' + escapeHtml(guPct) + '"><span class="input-unit">%</span></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaSoni">Chegirmali oʻquvchilar soni (pulli ichidan)</label><div class="input-box has-unit"><input id="inp-chegirmaSoni" data-num="chegirmaSoni" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(csStr) + '"><span class="input-unit">nafar</span></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantLoyihaNom">Loyiha nomi</label><div class="input-box"><input id="inp-grantLoyihaNom" list="dl-loyiha-nom" type="text" placeholder="Masalan: Olimpiada, IELTS Grant" value="' + escapeHtml(gLn) + '"></div><datalist id="dl-loyiha-nom"><option value="Olimpiada"><option value="IELTS Grant"><option value="Bilimlar bellashuvi"><option value="Maxsus stipendiya"></datalist></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantFan">Fan nomi</label><div class="input-box"><input id="inp-grantFan" list="dl-grant-fan" type="text" placeholder="IELTS, Matematika, Ona tili..." value="' + escapeHtml(gf) + '"></div><datalist id="dl-grant-fan"><option value="IELTS"><option value="Ingliz tili"><option value="Matematika"><option value="Ona tili"><option value="Rus tili"><option value="Arab tili"></datalist></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantNarx">Kurs toʻlovi (1 oy)</label><div class="input-box has-unit"><input id="inp-grantNarx" data-num="grantNarx" type="text" inputmode="numeric" placeholder="520 000" value="' + escapeHtml(gnStr) + '"><span class="input-unit">soʻm</span></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantSoni">Grant soni (nafar)</label><div class="input-box has-unit"><input id="inp-grantSoni" data-num="grantSoni" type="text" inputmode="numeric" placeholder="30" value="' + escapeHtml(gsStr) + '"><span class="input-unit">nafar</span></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantFoiz">Necha foizli grant?</label><div class="input-box"><select id="inp-grantFoiz">' +
+              [100, 70, 50, 30, 20, 10].map(function (p) {
+                return '<option value="' + p + '"' + (gFoiz === p ? ' selected' : '') + '>' + p + '% grant (' + (p === 100 ? 'Bepul' : 'oʻquvchi ' + (100 - p) + '% toʻlaydi') + ')</option>';
+              }).join('') +
+            '</select></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantMuddatOy">Necha oylik loyiha?</label><div class="input-box"><select id="inp-grantMuddatOy">' +
+              [1, 2, 3, 6, 9, 12].map(function (m) {
+                return '<option value="' + m + '"' + (gOy === m ? ' selected' : '') + '>' + m + ' oy' + (m === 3 ? ' (1 mavsum)' : '') + '</option>';
+              }).join('') +
+            '</select></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantUstozFoiz">Ustoz ulushi (%)</label><div class="input-box has-unit"><input id="inp-grantUstozFoiz" data-num-pct="grantUstozFoiz" type="number" min="0" max="100" value="' + escapeHtml(guPct) + '"><span class="input-unit">%</span></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantLoyihaXarajat">Olimpiada / mukofot qoʻshimcha xarajati</label><div class="input-box has-unit"><input id="inp-grantLoyihaXarajat" data-num="grantLoyihaXarajat" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(glStr) + '"><span class="input-unit">soʻm</span></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaSoni">Chegirmali oʻquvchilar (pulli ichidan)</label><div class="input-box has-unit"><input id="inp-chegirmaSoni" data-num="chegirmaSoni" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(csStr) + '"><span class="input-unit">nafar</span></div></div>' +
             '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaFoiz">Oʻrtacha chegirma foizi (%)</label><div class="input-box has-unit"><input id="inp-chegirmaFoiz" data-num-pct="chegirmaFoiz" type="number" min="0" max="100" placeholder="0" value="' + escapeHtml(cfPct) + '"><span class="input-unit">%</span></div></div>' +
           '</div>' +
-          '<div class="field" style="margin:6px 0 10px;"><label for="inp-grantLoyihaXarajat">Olimpiada / mukofot / qoʻshimcha loyiha xarajati (boʻlsa)</label><div class="input-box has-unit"><input id="inp-grantLoyihaXarajat" data-num="grantLoyihaXarajat" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(glStr) + '"><span class="input-unit">soʻm</span></div></div>' +
           '<div id="live-grant" class="live-banner"></div>' +
         '</details>';
     }
@@ -879,16 +910,17 @@ function updateLiveIndicators() {
     if (c.grantSoni > 0 || c.grantJamiXarajat > 0 || c.chegirmaSumma > 0) {
       const parts = [];
       if (c.grantSoni > 0) {
-        parts.push('Jami aktiv: ' + c.jamiAktivOquvchi + ' nafar (' + c.oquvchilar + ' pulli + ' + c.grantSoni + ' bepul grant — aktiv oʻsdi, kassa tushumi oʻsmadi)');
-        parts.push('Grant ustoz oyligi (' + c.grantUstozFoiz + '%): +' + formatSom(c.grantUstozXarajat) + ' xarajatga avtomatik qoʻshiladi');
+        parts.push('Jami aktiv: ' + c.jamiAktivOquvchi + ' nafar (' + c.oquvchilar + ' pulli + ' + c.grantSoni + ' ta ' + c.grantFoiz + '% grant)');
+        if (c.grantTushumOylik > 0) parts.push('Talabadan kassa tushumi (' + (100 - c.grantFoiz) + '%): +' + formatSom(c.grantTushumOylik) + '/oy');
+        parts.push('Grant ustoz oyligi (' + c.grantUstozFoiz + '%): -' + formatSom(c.grantUstozXarajat) + '/oy');
+        parts.push(c.grantMuddatOy + ' oylik jami natija: ' + (c.grantMuddatJamiTasir >= 0 ? '+' : '') + formatMlnSom(c.grantMuddatJamiTasir));
       }
       if (c.grantLoyihaXarajat > 0) parts.push('Loyiha qoʻshimcha xarajati: +' + formatSom(c.grantLoyihaXarajat));
-      if (c.chegirmaSumma > 0) parts.push('Chegirma taʼsiri: -' + formatSom(c.chegirmaSumma) + ' (real tushumdan ayirildi)');
-      if (c.grantJamiXarajat > 0) parts.push('Joriy oy taʼsiri: MINUS ' + formatMlnSom(-c.grantJamiXarajat) + (c.grantQoplashOquvchi ? ' (qoplash uchun ' + c.grantQoplashOquvchi + ' ta pulli oʻquvchi kerak)' : ''));
+      if (c.chegirmaSumma > 0) parts.push('Chegirma taʼsiri: -' + formatSom(c.chegirmaSumma) + '/oy');
       lgr.textContent = parts.join(' | ');
-      lgr.className = 'live-banner warn';
+      lgr.className = 'live-banner ' + (c.grantSofOylikTasir >= 0 && c.chegirmaSumma === 0 ? 'ok' : 'warn');
     } else {
-      lgr.textContent = 'Agar grant yoki chegirma boʻlmasa, boʻsh qoldiring.';
+      lgr.textContent = 'Agar Olimpiada, grant yoki chegirma boʻlmasa, boʻsh qoldiring.';
       lgr.className = 'live-banner';
     }
   }
@@ -956,12 +988,12 @@ function viewResult() {
       '<div class="card-3d"><div class="kpi-icon">' + ICONS.chart + '</div><div class="kpi-lbl">Jami xarajat</div><div class="kpi-val">' + formatSom(n.jami) + '</div><div class="kpi-sub">Oʻqituvchi ulushi: ' + formatFoiz(n.oqituvchiUlush) + (n.grantUstozXarajat ? (' (Grant: +' + formatMlnSom(n.grantUstozXarajat) + ')') : '') + '</div></div>' +
       '<div class="card-3d"><div class="kpi-icon">' + ICONS.shield + '</div><div class="kpi-lbl">Yaxlitlik SHA-256</div><div class="kpi-val" style="font-size:19px;">' + escapeHtml(l.sha || 'Hisoblanmoqda') + '</div><div class="kpi-sub">Sana: ' + escapeHtml(l.sana || bugun()) + '</div></div>' +
     '</div>' +
-    ((n.grantSoni > 0 || n.grantJamiXarajat > 0 || n.chegirmaSumma > 0) ? '<div class="card-3d" style="margin-bottom:18px;border:1.5px solid rgba(232,78,16,0.28);">' +
-      '<h2 class="section-title">Grant (' + escapeHtml(n.grantFan || 'Loyiha') + ') va Chegirma moliyaviy taʼsiri</h2>' +
+    ((n.grantSoni > 0 || n.grantJamiXarajat > 0 || n.chegirmaSumma > 0) ? '<div class="card-3d" style="margin-bottom:18px;border:1.5px solid rgba(37,99,235,0.28);">' +
+      '<h2 class="section-title">' + escapeHtml((n.grantLoyihaNom || 'Loyiha') + (n.grantFan ? ' · ' + n.grantFan : '')) + ' (' + n.grantFoiz + '% grant × ' + n.grantMuddatOy + ' oy) taʼsiri</h2>' +
       '<div class="grid-kpi" style="margin:10px 0 0;">' +
-        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Jami aktiv oʻquvchi</div><div class="kpi-val" style="font-size:18px;">' + n.jamiAktivOquvchi + ' nafar</div><div class="kpi-sub">' + n.oquvchilar + ' pulli + ' + n.grantSoni + ' bepul grant</div></div>' +
-        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Grant & Olimpiada xarajati</div><div class="kpi-val" style="font-size:18px;color:var(--orange-dark);">' + formatSom(n.grantJamiXarajat) + '</div><div class="kpi-sub">Ustoz ' + n.grantUstozFoiz + '%: ' + formatMlnSom(n.grantUstozXarajat) + (n.grantLoyihaXarajat ? ' + Loyiha: ' + formatMlnSom(n.grantLoyihaXarajat) : '') + '</div></div>' +
-        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Joriy oy taʼsiri (Plus / Minus)</div><div class="kpi-val" style="font-size:18px;color:#b91c1c;">' + formatMlnSom(-(n.grantJamiXarajat + n.chegirmaSumma)) + '</div><div class="kpi-sub">' + (n.grantQoplashOquvchi ? ('Oʻzini oqlash: +' + n.grantQoplashOquvchi + ' pulli oʻquvchi') : (n.chegirmaSumma ? ('Chegirma: -' + formatMlnSom(n.chegirmaSumma)) : '')) + '</div></div>' +
+        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Jami aktiv & Tushum</div><div class="kpi-val" style="font-size:18px;">' + n.jamiAktivOquvchi + ' nafar</div><div class="kpi-sub">' + n.oquvchilar + ' pulli + ' + n.grantSoni + ' grant (oylik tushum: +' + formatMlnSom(n.grantTushumOylik) + ')</div></div>' +
+        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">1 oylik Grant xarajati</div><div class="kpi-val" style="font-size:18px;color:var(--orange-deep);">' + formatSom(n.grantJamiXarajat) + '</div><div class="kpi-sub">Ustoz ' + n.grantUstozFoiz + '%: ' + formatMlnSom(n.grantUstozXarajat) + (n.grantLoyihaXarajat ? ' + Loyiha: ' + formatMlnSom(n.grantLoyihaXarajat) : '') + '</div></div>' +
+        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">' + n.grantMuddatOy + ' oylik sof natija (+ / -)</div><div class="kpi-val" style="font-size:18px;color:' + (n.grantMuddatJamiTasir >= 0 ? 'var(--green)' : 'var(--red)') + ';">' + (n.grantMuddatJamiTasir >= 0 ? '+' : '') + formatMlnSom(n.grantMuddatJamiTasir) + '</div><div class="kpi-sub">1 oy: ' + (n.grantSofOylikTasir >= 0 ? '+' : '') + formatMlnSom(n.grantSofOylikTasir) + (n.grantQoplashOquvchi && n.grantSofOylikTasir < 0 ? (' · Qoplash: +' + n.grantQoplashOquvchi + ' pulli') : '') + (n.chegirmaSumma ? (' · Chegirma: -' + formatMlnSom(n.chegirmaSumma)) : '') + '</div></div>' +
       '</div>' +
     '</div>' : '') +
     '<div class="two-col">' +
@@ -1077,8 +1109,10 @@ function viewAI() {
       '</select></div></div>'
     : '';
   return '' +
-    '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">AI Moliyaviy Analiz va Maslahatchi</h1>' +
-    '<p class="muted" style="margin:0 0 18px;">P&L, Cash Flow (ДДС), Unit-ekonomika va «Nima boʻlsa-chi?» ssenariylari — barcha profillar uchun ochiq.</p>' +
+    '<div class="page-3d-banner">' +
+      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">AI Moliyaviy Analiz va Maslahatchi</h1>' +
+      '<p class="muted" style="margin:4px 0 0;">P&L, Cash Flow (ДДС), Unit-ekonomika va «Nima boʻlsa-chi?» ssenariylari — barcha profillar uchun ochiq.</p></div>' +
+    '</div>' +
     '<div class="card-3d" style="margin-bottom:18px;">' +
       subPicker +
       '<div class="field"><label for="ai-q">AI Maslahatchiga savol bering</label><div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="ai-q" type="text" value="' + escapeHtml(state.aiQuestion) + '" placeholder="Masalan: Foydamni 25% ga chiqarish uchun nima qilay?" style="flex:1;min-width:200px;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:14px;"><button type="button" class="btn btn-primary" data-action="ask-ai">' + ICONS.spark + (state.aiLoading ? ' Tahlil qilinmoqda…' : ' Analiz qilish') + '</button></div></div>' +
@@ -1106,7 +1140,7 @@ function viewInbox() {
   });
   const avgMargin = marginCnt ? (marginSum / marginCnt).toFixed(1) + '%' : '—';
   return '' +
-    '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">' +
+    '<div class="page-3d-banner">' +
       '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Kelgan byudjetlar va tekshiruv</h1><p class="muted" style="margin:4px 0 0;">Roʻyxatdan oʻtganlar: ' + users.length + ' ta · Hisobotlar: ' + state.submissions.length + ' ta</p></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
         (hasWorker ? '<button type="button" class="btn btn-soft" data-action="sync-submissions">Serverdan yangilash</button>' : '') +
@@ -1201,7 +1235,7 @@ function viewComments() {
       });
 
   return '' +
-    '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">' +
+    '<div class="page-3d-banner">' +
       '<div>' +
         '<h1 style="margin:0;font-size:26px;font-weight:800;">' + (isMgr ? 'Foydalanuvchi izohlari va murojaatlar' : 'Adminga izoh / muammo yozish') + '</h1>' +
         '<p class="muted" style="margin:4px 0 0;">' + (isMgr ? 'Xodimlar yuborgan xabarlarga javob qaytaring — javob xodim oynasida va Telegramda koʻrinadi.' : 'Kamchilik, savol yoki taklif yozing — Admin va Bossga boradi va shu yerda javob olasiz.') + '</p>' +
@@ -1245,7 +1279,7 @@ function viewComments() {
 /* ---------- 7. BOSS ARXIVI ---------- */
 function viewArchive() {
   return '' +
-    '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">' +
+    '<div class="page-3d-banner">' +
       '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Boss arxivi va tarix</h1><p class="muted" style="margin:4px 0 0;">Oylar boʻyicha saqlangan barcha byudjetlar</p></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
         '<button type="button" class="btn btn-excel" data-action="export-archive-excel"' + (state.archive.length ? '' : ' disabled') + '>' + ICONS.excel + ' Hammasi bitta Excelga</button>' +
@@ -1286,8 +1320,9 @@ function viewSettings() {
     return '<option value="' + g.id + '"' + (g.id === 'boshqa' ? ' selected' : '') + '>' + escapeHtml(g.qisqa) + '</option>';
   }).join('');
   return '' +
-    '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Boss sozlamalari</h1>' +
-    '<p class="muted" style="margin:0 0 20px;">Bu boʻlim faqat Boss kabinetida koʻrinadi.</p>' +
+    '<div class="page-3d-banner">' +
+      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Boss sozlamalari</h1><p class="muted" style="margin:4px 0 0;">Bu boʻlim faqat Boss kabinetida koʻrinadi.</p></div>' +
+    '</div>' +
     '<div class="two-col">' +
       '<div style="display:flex;flex-direction:column;gap:18px;">' +
         botCardHtml() +
@@ -1923,10 +1958,34 @@ function bindEvents() {
     });
   });
 
+  const inpGln = document.getElementById('inp-grantLoyihaNom');
+  if (inpGln) {
+    inpGln.addEventListener('input', function () {
+      curJavob().grantLoyihaNom = inpGln.value.slice(0, 60);
+      saveState();
+      updateLiveIndicators();
+    });
+  }
   const inpGf = document.getElementById('inp-grantFan');
   if (inpGf) {
     inpGf.addEventListener('input', function () {
       curJavob().grantFan = inpGf.value.slice(0, 50);
+      saveState();
+      updateLiveIndicators();
+    });
+  }
+  const inpGfz = document.getElementById('inp-grantFoiz');
+  if (inpGfz) {
+    inpGfz.addEventListener('change', function () {
+      curJavob().grantFoiz = Number(inpGfz.value);
+      saveState();
+      updateLiveIndicators();
+    });
+  }
+  const inpGm = document.getElementById('inp-grantMuddatOy');
+  if (inpGm) {
+    inpGm.addEventListener('change', function () {
+      curJavob().grantMuddatOy = Number(inpGm.value);
       saveState();
       updateLiveIndicators();
     });

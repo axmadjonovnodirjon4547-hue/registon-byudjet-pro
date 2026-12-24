@@ -94,6 +94,7 @@ const MODDALAR = [
   { id: 'qayta_tamir', nom: 'Qayta taʼmirlash', izoh: 'Remont, bitta xarajat 1 000 000 soʻmdan koʻp', guruh: 'tamir', ekran: 11 },
 
   { id: 'yolkira', nom: 'Yoʻlkira', izoh: 'Pochta, safar xizmati', guruh: 'boshqa', ekran: 12 },
+  { id: 'loyiha_xarajati', nom: 'Loyihalar (Olimpiada / Grant tadbiri)', izoh: 'Olimpiada va loyiha tashkiliy xarajati (foizli grant hisobi 3-qadamda)', guruh: 'marketing', ekran: 12 },
   { id: 'qaytarish', nom: 'Talaba pulini qaytarish', izoh: 'Shartnoma bekor qilinishi kutilayotgan summa', guruh: 'boshqa', ekran: 12 },
   { id: 'markaziy_qomita', nom: 'Markaziy qoʻmita uchun', guruh: 'boshqa', ekran: 12 }
 ];
@@ -286,6 +287,8 @@ async function hisobImzo(j, lid, customItems) {
     t: son(j.tolov),
     gr: son(j.grantSoni),
     gn: son(j.grantNarx),
+    gf: j.grantFoiz !== undefined && j.grantFoiz !== '' ? Number(j.grantFoiz) : 100,
+    gm: son(j.grantMuddatOy),
     cs: son(j.chegirmaSoni),
     cf: son(j.chegirmaFoiz),
     k: (lid && lid.korxona) || '',
@@ -319,18 +322,32 @@ function hisobla(j, customMeyorlar, customItems) {
   const chegirmaSoni = Math.min(son(j.chegirmaSoni), pulliOquvchilar);
   const chegirmaFoiz = Math.min(100, Math.max(0, Number(j.chegirmaFoiz) || 0));
   const chegirmaSumma = (chegirmaSoni > 0 && chegirmaFoiz > 0) ? Math.round(chegirmaSoni * son(j.tolov) * chegirmaFoiz / 100) : 0;
-  const tushum = Math.max(0, bruttoTushum - chegirmaSumma);
 
+  const grantLoyihaNom = String(j.grantLoyihaNom || '').trim();
   const grantFan = String(j.grantFan || '').trim();
   const grantSoni = son(j.grantSoni);
   const grantNarx = son(j.grantNarx) || son(j.tolov);
+  const grantFoiz = (j.grantFoiz !== undefined && j.grantFoiz !== '' && j.grantFoiz !== null)
+    ? Math.min(100, Math.max(0, Number(j.grantFoiz) || 0))
+    : 100;
+  const grantMuddatOy = Math.min(36, Math.max(1, son(j.grantMuddatOy) || 3));
+  const grantTalabaFoiz = Math.max(0, 100 - grantFoiz);
+  const grantTushumOylik = (grantSoni > 0 && grantNarx > 0 && grantTalabaFoiz > 0)
+    ? Math.round(grantSoni * grantNarx * grantTalabaFoiz / 100)
+    : 0;
+  const tushum = Math.max(0, bruttoTushum - chegirmaSumma + grantTushumOylik);
+
   const grantUstozFoiz = (j.grantUstozFoiz !== undefined && j.grantUstozFoiz !== '' && j.grantUstozFoiz !== null)
     ? Math.min(100, Math.max(0, Number(j.grantUstozFoiz) || 0))
     : oqituvchiTarget;
   const grantUstozXarajat = grantSoni > 0 && grantNarx > 0 ? Math.round(grantSoni * grantNarx * grantUstozFoiz / 100) : 0;
   const grantLoyihaXarajat = son(j.grantLoyihaXarajat);
   const grantJamiXarajat = grantUstozXarajat + grantLoyihaXarajat;
-  const grantQiyosiyTushum = grantSoni * grantNarx;
+  const grantSofOylikTasir = grantTushumOylik - grantJamiXarajat;
+  const grantMuddatTushum = grantTushumOylik * grantMuddatOy;
+  const grantMuddatUstoz = grantUstozXarajat * grantMuddatOy;
+  const grantMuddatJamiTasir = (grantTushumOylik - grantUstozXarajat) * grantMuddatOy - grantLoyihaXarajat;
+  const grantQiyosiyTushum = Math.round(grantSoni * grantNarx * grantFoiz / 100);
   const jamiAktivOquvchi = pulliOquvchilar + grantSoni;
 
   const ulush = function (x) { return tushum > 0 ? x / tushum * 100 : null; };
@@ -493,13 +510,21 @@ function hisobla(j, customMeyorlar, customItems) {
     chegirmaSoni: chegirmaSoni,
     chegirmaFoiz: chegirmaFoiz,
     chegirmaSumma: chegirmaSumma,
+    grantLoyihaNom: grantLoyihaNom,
     grantFan: grantFan,
     grantSoni: grantSoni,
     grantNarx: grantNarx,
+    grantFoiz: grantFoiz,
+    grantMuddatOy: grantMuddatOy,
+    grantTushumOylik: grantTushumOylik,
     grantUstozFoiz: grantUstozFoiz,
     grantUstozXarajat: grantUstozXarajat,
     grantLoyihaXarajat: grantLoyihaXarajat,
     grantJamiXarajat: grantJamiXarajat,
+    grantSofOylikTasir: grantSofOylikTasir,
+    grantMuddatTushum: grantMuddatTushum,
+    grantMuddatUstoz: grantMuddatUstoz,
+    grantMuddatJamiTasir: grantMuddatJamiTasir,
     grantQiyosiyTushum: grantQiyosiyTushum,
     grantQoplashOquvchi: grantQoplashOquvchi,
     tushum: tushum,
