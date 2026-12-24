@@ -148,6 +148,14 @@ export default {
 
     // 3. PING
     if (url.pathname === '/ping') {
+      if (!env.TELEGRAM_BOT_TOKEN) {
+        return Response.json({
+          ok: false,
+          hasKv: !!env.BYUDJET_KV,
+          hasAi: !!env.GEMINI_API_KEY,
+          sabab: 'Cloudflare Secrets da TELEGRAM_BOT_TOKEN hali kiritilmagan (Settings -> Direct Bot Token orqali ishlatish mumkin).'
+        }, { status: 400, headers: cors });
+      }
       const r = await fetch(`${botBase}/getMe`);
       const d = await r.json();
       if (!d.ok) return Response.json({ ok: false, sabab: d.description }, { status: 502, headers: cors });
@@ -187,6 +195,10 @@ export default {
           body: smsFd
         });
         if (sr.ok) return Response.json({ ok: true, via: 'SMS (Eskiz.uz)' }, { headers: cors });
+      }
+
+      if (!env.TELEGRAM_BOT_TOKEN) {
+        return Response.json({ ok: false, sabab: 'Serverda TELEGRAM_BOT_TOKEN hali sozlanmagan' }, { status: 400, headers: cors });
       }
 
       // KV da foydalanuvchining bog'langan Telegram chat_id si bo'lsa, to'g'ri o'ziga boradi!
@@ -273,6 +285,10 @@ export default {
         ]]
       };
 
+      if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
+        return Response.json({ ok: false, savedKv: !!env.BYUDJET_KV, sabab: 'Cloudflare Secrets da TELEGRAM_BOT_TOKEN yoki TELEGRAM_CHAT_ID kiritilmagan' }, { status: 400, headers: cors });
+      }
+
       const r1 = await fetch(`${botBase}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -309,10 +325,13 @@ export default {
 
     // 8. ADMIN VA BOSS UCHUN BARCHA KELGAN HISOBOTLARNI OLISH
     if (url.pathname === '/submissions') {
+      if (!env.BOSS_PASSWORD && !env.ADMIN_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Serverda BOSS_PASSWORD yoki ADMIN_PASSWORD oʻrnatilmagan.' }, { status: 403, headers: cors });
+      }
       const roleSecret = request.headers.get('X-Role-Secret') || '';
       const validBoss = env.BOSS_PASSWORD && roleSecret === env.BOSS_PASSWORD;
       const validAdmin = env.ADMIN_PASSWORD && roleSecret === env.ADMIN_PASSWORD;
-      if ((env.BOSS_PASSWORD || env.ADMIN_PASSWORD) && !validBoss && !validAdmin) {
+      if (!validBoss && !validAdmin) {
         return Response.json({ ok: false, sabab: 'Admin/Boss paroli notoʻgʻri.' }, { status: 403, headers: cors });
       }
       if (!env.BYUDJET_KV) {

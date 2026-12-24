@@ -98,6 +98,26 @@ function curJavob() { return state.role === 'user' ? state.userJavob : state.jav
 function setCurJavob(v) { if (state.role === 'user') state.userJavob = v; else state.javob = v; }
 function curLid() { return state.role === 'user' ? state.userLid : state.lid; }
 
+function autoPagesApiUrl() {
+  try {
+    if (/\.pages\.dev$/i.test(window.location.hostname)) return window.location.origin + '/api';
+  } catch (_) {}
+  return '';
+}
+
+function effectiveSecrets() {
+  const s = state.secrets || {};
+  if (s.proxyUrl || (s.botToken && s.chatId)) return s;
+  const apiUrl = state.userWorkerUrl || autoPagesApiUrl();
+  return apiUrl ? Object.assign({}, s, { proxyUrl: apiUrl }) : s;
+}
+
+function effectiveUserSecrets() {
+  const s = state.secrets || {};
+  const apiUrl = state.userWorkerUrl || s.proxyUrl || autoPagesApiUrl();
+  return apiUrl ? { proxyUrl: apiUrl, accessKey: s.accessKey || '' } : s;
+}
+
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -421,7 +441,8 @@ function viewHome() {
   const marjaVal = n.marja !== null ? Math.max(0, Math.min(100, n.marja)) : 0;
   const circ = 2 * Math.PI * 86;
   const offset = circ * (1 - Math.min(marjaVal, 45) / 45);
-  const tgReady = !!(state.secrets && ((state.secrets.botToken && state.secrets.chatId) || state.secrets.proxyUrl));
+  const tgSec = effectiveSecrets();
+  const tgReady = !!(tgSec.proxyUrl || (tgSec.botToken && tgSec.chatId));
   const stepsCount = getWizardSteps(state.customQuestions).length;
 
   return '' +
@@ -646,7 +667,7 @@ function viewResult() {
   const n = hisobla(j, state.meyorlar, state.customItems);
   const st = STATUSLAR[n.status];
   const pinPos = n.marja !== null ? Math.max(0, Math.min(40, n.marja)) / 40 * 100 : 0;
-  const hasDelivery = !!(state.userWorkerUrl || state.secrets.proxyUrl || (state.secrets.botToken && state.secrets.chatId));
+  const hasDelivery = !!(effectiveSecrets().proxyUrl || effectiveSecrets().botToken && effectiveSecrets().chatId);
 
   return '' +
     '<div class="scene-3d">' +
@@ -760,7 +781,7 @@ function viewAI() {
 /* ---------- 5. KELGAN HISOBOTLAR (ADMIN + BOSS) ---------- */
 function viewInbox() {
   const users = RegistonAuth.loadUsers();
-  const hasWorker = !!(state.secrets && state.secrets.proxyUrl);
+  const hasWorker = !!(effectiveSecrets().proxyUrl);
   return '' +
     '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">' +
       '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Kelgan byudjetlar va foydalanuvchilar</h1><p class="muted" style="margin:4px 0 0;">Roʻyxatdan oʻtganlar: ' + users.length + ' ta · Hisobotlar: ' + state.submissions.length + ' ta</p></div>' +
@@ -1048,9 +1069,7 @@ async function handleSendTelegram() {
       } catch (_) { pdfBlob = null; }
     }
 
-    const targetSecrets = state.role === 'user'
-      ? (state.userWorkerUrl ? { proxyUrl: state.userWorkerUrl, accessKey: state.secrets.accessKey } : state.secrets)
-      : state.secrets;
+    const targetSecrets = state.role === 'user' ? effectiveUserSecrets() : effectiveSecrets();
 
     const r = await RegistonTelegram.sendReport(targetSecrets, n, j, l, excelBlob, excelName, pdfBlob, pdfName, state.customQuestions);
     if (r.ok) {
@@ -1284,7 +1303,7 @@ function bindEvents() {
         if (d.phone.length !== 9) { err.textContent = 'Telefon raqamni 9 xona kiriting.'; err.classList.remove('hidden'); return; }
         if (d.password.length < 4) { err.textContent = 'Kamida 4 belgili parol kiriting.'; err.classList.remove('hidden'); return; }
         err.classList.add('hidden');
-        const targetSec = state.userWorkerUrl ? { proxyUrl: state.userWorkerUrl, accessKey: state.secrets.accessKey } : state.secrets;
+        const targetSec = effectiveUserSecrets();
         const r = await RegistonAuth.sendOtp({ firstName: d.firstName, lastName: d.lastName, phone: d.phone, tgChatId: d.tgChatId, role: 'user' }, targetSec);
         if (r.ok) {
           state.otpSent = true;
@@ -1298,7 +1317,7 @@ function bindEvents() {
       } else if (act === 'verify-register') {
         const err = document.getElementById('auth-err');
         const d = state.authDraft;
-        const targetSec = state.userWorkerUrl ? { proxyUrl: state.userWorkerUrl, accessKey: state.secrets.accessKey } : state.secrets;
+        const targetSec = effectiveUserSecrets();
         const chk = await RegistonAuth.verifyOtp(d.otpCode, targetSec);
         if (!chk.ok) { err.textContent = chk.sabab; err.classList.remove('hidden'); return; }
         try {
@@ -1407,14 +1426,14 @@ function bindEvents() {
         state.aiLoading = true;
         render();
         const calc = hisobla(j, state.meyorlar, state.customItems);
-        const sec = state.userWorkerUrl ? Object.assign({}, state.secrets, { proxyUrl: state.userWorkerUrl }) : state.secrets;
+        const sec = effectiveSecrets();
         state.aiReport = await RegistonAI.analyze(calc, j, l, sec, act === 'ask-ai' ? state.aiQuestion : '');
         state.aiLoading = false;
         render();
         toast('AI tahlil tayyor!');
       } else if (act === 'sync-submissions') {
-        const roleSec = prompt('Server Admin/Boss parolini kiriting (boʻsh boʻlsa OK):') || '';
-        const r = await RegistonTelegram.fetchSubmissions(state.secrets, roleSec);
+        const roleSec = prompt('Server Admin/Boss parolini kiriting:') || '';
+        const r = await RegistonTelegram.fetchSubmissions(effectiveSecrets(), roleSec);
         if (r.ok && r.data && Array.isArray(r.data.submissions)) {
           state.submissions = r.data.submissions;
           saveState();
@@ -1473,7 +1492,7 @@ function bindEvents() {
         out.className = 'live-banner';
         out.textContent = 'Telegramga sinov xabari yuborilmoqda…';
         out.classList.remove('hidden');
-        const r = await RegistonTelegram.testConnection(state.secrets);
+        const r = await RegistonTelegram.testConnection(effectiveSecrets());
         out.className = 'live-banner ' + (r.ok ? 'ok' : 'warn');
         out.textContent = r.ok ? (r.message || 'Ulandi!') : r.sabab;
       } else if (act === 'set-pin') {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registon-byudjet-pro-v4';
+const CACHE_NAME = 'registon-byudjet-pro-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -41,11 +41,13 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(e.request).then((resp) => {
-      const copy = resp.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+      if (resp.ok) {
+        const copy = resp.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+      }
       return resp;
     }).catch(() => caches.match(e.request).then((c) => c || caches.match('./index.html')))
   );

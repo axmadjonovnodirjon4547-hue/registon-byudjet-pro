@@ -125,4 +125,11 @@ const dAi = await rAi.json();
 assert.equal(dAi.ok, true);
 assert.ok(dAi.text.includes('29%'));
 
-console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (11 assertions)!');
+// 6. Fail-closed /submissions when BOSS_PASSWORD & ADMIN_PASSWORD unset
+const rNoPass = await worker.fetch(new Request('https://w.dev/submissions', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77' }
+}), { ...env, BOSS_PASSWORD: '', ADMIN_PASSWORD: '' });
+assert.equal(rNoPass.status, 403);
+
+console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (12 assertions)!');

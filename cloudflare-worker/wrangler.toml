@@ -5,8 +5,7 @@ compatibility_date = "2026-12-01"
 [vars]
 ALLOWED_ORIGIN = "*"
 
-# Markaziy baza uchun (ixtiyoriy, lekin barcha 60 filial hisobotini ko'rish uchun tavsiya etiladi):
-# Cloudflare Dashboard -> Workers -> KV -> Create Namespace ("BYUDJET_KV") -> id ni quyiga yozing:
-# [[kv_namespaces]]
-# binding = "BYUDJET_KV"
-# id = "YOUR_KV_NAMESPACE_ID"
+# Markaziy baza (1 GB bepul Cloudflare KV):
+[[kv_namespaces]]
+binding = "BYUDJET_KV"
+id = "188b908310654d7eab07639b513cb760"

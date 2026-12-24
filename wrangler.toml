@@ -1,0 +1,10 @@
+name = "registon-byudjet-pro"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGIN = "*"
+
+[[kv_namespaces]]
+binding = "BYUDJET_KV"
+id = "188b908310654d7eab07639b513cb760"
