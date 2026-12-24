@@ -82,6 +82,7 @@ const MODDALAR = [
   { id: 'target_puli', nom: 'Target puli', izoh: 'Instagram / Meta / Google Target reklama byudjeti', guruh: 'marketing', ekran: 10 },
   { id: 'flayer', nom: 'Flayer va tarqatma materiallar', izoh: 'Flayer, buklet, poligrafiya bosma xarajatlari', guruh: 'marketing', ekran: 10 },
   { id: 'banner', nom: 'Banner oylik toʻlovi', izoh: 'Koʻcha / bino banner ijarasi va oylik joy toʻlovi', guruh: 'marketing', ekran: 10 },
+  { id: 'damas_parda', nom: 'Damas parda', izoh: 'Damas va transport orqa parda reklama xarajatlari', guruh: 'marketing', ekran: 10 },
   { id: 'toshkent_lid', nom: 'Toshkent lid', izoh: 'Toshkent lid xizmati uchun toʻlov', guruh: 'marketing', ekran: 10 },
   { id: 'media', nom: 'Media oylik', izoh: 'Media va SMM jamoasi oyliklari, syomka ijaralari', guruh: 'marketing', ekran: 10 },
   { id: 'media_avans', nom: 'Media avans', izoh: 'Media va SMM xodimlarga berilgan avans', guruh: 'marketing', ekran: 10 },
