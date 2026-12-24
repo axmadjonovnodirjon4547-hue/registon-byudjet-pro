@@ -253,13 +253,16 @@ function byudjetKodi(oy) {
   return 'BUD-' + cleanOy.slice(2, 4) + cleanOy.slice(5, 7) + '-' + nnnn;
 }
 
-function faylNominiTozala(filial, oy, ext) {
-  const toza = String(filial || 'Filial')
-    .replace(/[ʻʼ'‘’`]/g, '')
-    .replace(/[\\/:*?"<>|]/g, '')
-    .trim()
-    .replace(/\s+/g, '_');
-  return 'Byudjet_' + toza + '_' + String(oy || '') + '.' + ext;
+function faylNominiTozala(filial, oy, ext, korxona) {
+  const cleanPart = function (v) {
+    return String(v || '')
+      .replace(/[ʻʼ'‘’`]/g, '')
+      .replace(/[\\/:*?"<>|]/g, '')
+      .trim()
+      .replace(/\s+/g, '_');
+  };
+  const parts = [cleanPart(korxona), cleanPart(filial || 'Filial')].filter(Boolean);
+  return 'Byudjet_' + parts.join('_') + '_' + String(oy || '') + '.' + ext;
 }
 
 async function hisobImzo(j, lid, customItems) {
@@ -268,7 +271,8 @@ async function hisobImzo(j, lid, customItems) {
     oy: j.oy,
     oq: son(j.oquvchilar),
     t: son(j.tolov),
-    f: lid && lid.filial,
+    k: (lid && lid.korxona) || '',
+    f: (lid && lid.filial) || '',
     m: allItems.map(function (m) { return son(j[m.id]); }),
     c: j.customAnswers || {}
   });

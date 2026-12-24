@@ -72,22 +72,25 @@ const RegistonExcel = (function () {
 
     const st = STATUSLAR[n.status];
     const stCol = statusColors(n.status);
-    const metaSub = 'Filial: ' + (lid.filial || 'Dangʻara filiali') + '  |  Oy: ' + oyNomi(j.oy) +
+    const orgName = String(lid.korxona || 'Registon Oʻquv Markazi').trim();
+    const branchName = String(lid.filial || 'Filial').trim();
+    const metaSub = 'Korxona: ' + orgName + '  |  Filial: ' + branchName + '  |  Oy: ' + oyNomi(j.oy) +
       '  |  Kod: ' + (lid.kod || '—') + '  |  Imzo: ' + (lid.sha || '—');
 
     /* ----- 1-VARAQ: XULOSA ----- */
     const ws1 = wb.addWorksheet('Xulosa', { views: [{ showGridLines: false }] });
     ws1.columns = [{ width: 32 }, { width: 26 }, { width: 18 }, { width: 28 }];
-    applyBanner(ws1, 'REGISTON OʻQUV MARKAZI — OYLIK BYUDJET HISOBOTI', metaSub, 'D');
+    applyBanner(ws1, orgName.toUpperCase() + ' — OYLIK BYUDJET HISOBOTI', metaSub, 'D');
 
     const infoHeader = ws1.addRow(['ASOSIY MAʼLUMOTLAR', 'QIYMAT', 'HOLAT / KOʻRSATKICH', 'IZOH']);
     styleHeaderRow(infoHeader, DARK_ORANGE);
 
     const kpiRows = [
-      ['Filial nomi', safeExcelText(lid.filial), 'Byudjet oyi', safeExcelText(oyNomi(j.oy))],
+      ['Korxona / tashkilot', safeExcelText(orgName), 'Filial nomi', safeExcelText(branchName)],
       ['Masʼul shaxs', safeExcelText(lid.ism), 'Telefon', safeExcelText(lid.telKorinish || '')],
-      ['Tuzilgan sana', safeExcelText(lid.sana || hozirVaqt()), 'Hisobot kodi', safeExcelText(lid.kod || '—')],
-      ['Yaxlitlik SHA-256', safeExcelText(lid.sha || '—'), 'Holat (Status)', safeExcelText(st.nom.toUpperCase())]
+      ['Tuzilgan sana', safeExcelText(lid.sana || hozirVaqt()), 'Byudjet oyi', safeExcelText(oyNomi(j.oy))],
+      ['Hisobot kodi', safeExcelText(lid.kod || '—'), 'Yaxlitlik SHA-256', safeExcelText(lid.sha || '—')],
+      ['Platforma', 'Registon Byudjet Pro', 'Holat (Status)', safeExcelText(st.nom.toUpperCase())]
     ];
     kpiRows.forEach(function (r, idx) {
       const row = ws1.addRow(r);
@@ -98,7 +101,7 @@ const RegistonExcel = (function () {
         c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 0 ? SOFT_ORANGE : WHITE } };
         c.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
       });
-      if (idx === 3) {
+      if (idx === kpiRows.length - 1) {
         const sc = row.getCell(4);
         sc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: stCol.bg } };
         sc.font = { name: 'Calibri', size: 11, bold: true, color: { argb: stCol.fg } };
@@ -292,11 +295,11 @@ const RegistonExcel = (function () {
 
     /* ----- 5-VARAQ: TELEGRAM BOT IMPORT (FLAT TABLE) ----- */
     const ws5 = wb.addWorksheet('Bot Import');
-    const flatHeaders = ['Kod', 'SHA256', 'Sana', 'Filial', 'Oy', 'Masul', 'Telefon', 'Status', 'Oquvchilar', 'Chek', 'Tushum', 'JamiXarajat', 'Foyda', 'MarjaFoiz', 'Maqsad', 'KattaXarajat', 'KattaIzoh']
+    const flatHeaders = ['Kod', 'SHA256', 'Sana', 'Korxona', 'Filial', 'Oy', 'Masul', 'Telefon', 'Status', 'Oquvchilar', 'Chek', 'Tushum', 'JamiXarajat', 'Foyda', 'MarjaFoiz', 'Maqsad', 'KattaXarajat', 'KattaIzoh']
       .concat(MODDALAR.map(function (m) { return m.id; }));
     const flatValues = [
       safeExcelText(lid.kod || ''), safeExcelText(lid.sha || ''), safeExcelText(lid.sana || hozirVaqt()),
-      safeExcelText(lid.filial || ''), safeExcelText(j.oy || ''), safeExcelText(lid.ism || ''),
+      safeExcelText(lid.korxona || ''), safeExcelText(lid.filial || ''), safeExcelText(j.oy || ''), safeExcelText(lid.ism || ''),
       safeExcelText(lid.telKorinish || ''), safeExcelText(st.nom),
       n.oquvchilar, n.tolov, n.tushum, n.jami, n.foyda,
       n.marja !== null ? Number(n.marja.toFixed(2)) : 0,
@@ -311,7 +314,7 @@ const RegistonExcel = (function () {
     rV.eachCell(function (c, col) {
       c.border = THIN_BORDER;
       c.font = { name: 'Calibri', size: 10 };
-      if (col >= 9 && col <= 13 || col >= 18) c.numFmt = '#,##0';
+      if ((col >= 10 && col <= 14) || col >= 19) c.numFmt = '#,##0';
     });
     ws5.columns.forEach(function (c) { c.width = 16; });
 
@@ -330,15 +333,15 @@ const RegistonExcel = (function () {
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Registon Byudjet Pro';
     const ws = wb.addWorksheet('Barcha Oylar');
-    const cols = ['Kod', 'Sana', 'Filial', 'Oy', 'Masul', 'Status', 'Oquvchilar', 'Chek', 'Tushum', 'Xarajat', 'Foyda', 'Marja%']
+    const cols = ['Kod', 'Sana', 'Korxona', 'Filial', 'Oy', 'Masul', 'Status', 'Oquvchilar', 'Chek', 'Tushum', 'Xarajat', 'Foyda', 'Marja%']
       .concat(GURUHLAR.map(function (g) { return g.qisqa; }));
-    applyBanner(ws, 'REGISTON BYUDJET PRO — UMUMIY ARXIV JADVALI', 'Jami yozuvlar: ' + records.length + ' | Eksport: ' + hozirVaqt(), 'T');
+    applyBanner(ws, 'REGISTON BYUDJET PRO — UMUMIY ARXIV JADVALI', 'Jami yozuvlar: ' + records.length + ' | Eksport: ' + hozirVaqt(), 'U');
     styleHeaderRow(ws.addRow(cols), ORANGE);
 
     records.forEach(function (rec, idx) {
       const n = hisobla(rec.javob, rec.meyorlar);
       const rowVals = [
-        safeExcelText(rec.lid.kod), safeExcelText(rec.lid.sana), safeExcelText(rec.lid.filial),
+        safeExcelText(rec.lid.kod), safeExcelText(rec.lid.sana), safeExcelText(rec.lid.korxona || ''), safeExcelText(rec.lid.filial),
         safeExcelText(oyNomi(rec.javob.oy)), safeExcelText(rec.lid.ism), safeExcelText(STATUSLAR[n.status].nom),
         n.oquvchilar, n.tolov, n.tushum, n.jami, n.foyda,
         n.marja !== null ? n.marja / 100 : 0
@@ -349,11 +352,11 @@ const RegistonExcel = (function () {
         c.border = THIN_BORDER;
         c.font = { name: 'Calibri', size: 10, color: { argb: TEXT_DARK } };
         if (idx % 2 === 1) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAF8F6' } };
-        if ((col >= 7 && col <= 11) || col >= 13) c.numFmt = '#,##0';
-        if (col === 12) c.numFmt = '0.0%';
+        if ((col >= 8 && col <= 12) || col >= 14) c.numFmt = '#,##0';
+        if (col === 13) c.numFmt = '0.0%';
       });
     });
-    ws.columns.forEach(function (c, i) { c.width = i < 6 ? 18 : 15; });
+    ws.columns.forEach(function (c, i) { c.width = i < 7 ? 18 : 15; });
     const buf = await wb.xlsx.writeBuffer();
     return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }

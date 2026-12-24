@@ -72,10 +72,11 @@ const RegistonAI = (function () {
     }
 
     score = Math.max(5, Math.min(100, score));
+    const orgPrefix = lid.korxona ? (lid.korxona + ' — ') : '';
     return {
       source: 'Smart Moliyaviy Analiz ($0)',
       score: score,
-      summary: (lid.filial || 'Filial') + ' (' + oyNomi(j.oy) + ') boʻyicha umumiy byudjet indeksi: ' + score + '/100.',
+      summary: orgPrefix + (lid.filial || 'Filial') + ' (' + oyNomi(j.oy) + ') boʻyicha umumiy byudjet indeksi: ' + score + '/100.',
       insights: insights,
       risks: risks.concat(n.ogohlar || []),
       actions: actions,
@@ -88,8 +89,8 @@ const RegistonAI = (function () {
       .map(function (m) { return m.nom + ': ' + formatSon(m.summa) + ' (' + formatFoiz(m.ulush) + ')'; }).join('; ');
     const grps = n.guruhlar.map(function (g) { return g.qisqa + ': ' + formatFoiz(g.ulush) + (g.meyor ? ' [meʼyor ' + g.meyor + '%]' : ''); }).join('; ');
 
-    return 'Siz Registon Oʻquv Markazining tajribali moliya direktori va biznes maslahatchisisiz. Oʻzbek tilida loʻnda, faktlarga asoslangan (suvli gaplarsiz!) tahlil va amaliy maslahat bering.\n\n' +
-      'Filial: ' + (lid.filial || 'Filial') + ' | Oy: ' + oyNomi(j.oy) + '\n' +
+    return 'Siz tajribali moliya direktori va biznes maslahatchisisiz. Oʻzbek tilida loʻnda, faktlarga asoslangan (suvli gaplarsiz!) tahlil va amaliy maslahat bering.\n\n' +
+      'Korxona: ' + (lid.korxona || 'Registon Oʻquv Markazi') + ' | Filial: ' + (lid.filial || 'Filial') + ' | Oy: ' + oyNomi(j.oy) + '\n' +
       'Oʻquvchilar: ' + n.oquvchilar + ' nafar | Oʻrtacha chek: ' + formatSon(n.tolov) + ' soʻm\n' +
       'Tushum: ' + formatSon(n.tushum) + ' | Xarajat: ' + formatSon(n.jami) + ' | Sof foyda: ' + formatSon(n.foyda) + ' (' + formatFoiz(n.marja) + ')\n' +
       'Status: ' + STATUSLAR[n.status].nom + '\n' +

@@ -99,6 +99,7 @@ async function handleToolCall(name, args) {
     const analyzeList = (arr) => (arr || []).map((rec) => {
       const calc = eng.hisobla(rec.javob, rec.meyorlar || data.meyorlar, rec.customItems || data.customItems);
       return {
+        korxona: rec.lid?.korxona || '',
         filial: rec.lid?.filial,
         oy: rec.javob?.oy,
         masul: rec.lid?.ism,

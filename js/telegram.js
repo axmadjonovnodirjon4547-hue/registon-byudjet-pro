@@ -16,7 +16,8 @@ const RegistonTelegram = (function () {
     const lines = [
       head,
       '━━━━━━━━━━━━━━━━━━',
-      '🏢 <b>Filial:</b> ' + escapeHtml(lid.filial || 'Dangʻara filiali'),
+      '🏛 <b>Korxona:</b> ' + escapeHtml(lid.korxona || 'Registon Oʻquv Markazi'),
+      '🏢 <b>Filial:</b> ' + escapeHtml(lid.filial || 'Filial'),
       '📅 <b>Oy:</b> ' + escapeHtml(oyNomi(j.oy)),
       '👤 <b>Masʼul:</b> ' + escapeHtml(lid.ism),
       '📞 <b>Tel:</b> ' + escapeHtml(lid.telKorinish || ''),
@@ -149,7 +150,8 @@ const RegistonTelegram = (function () {
     const fdExcel = new FormData();
     fdExcel.append('chat_id', chatId);
     fdExcel.append('document', excelBlob, excelName);
-    fdExcel.append('caption', '📊 ' + (lid.filial || 'Dangʻara filiali') + ' · ' + oyNomi(j.oy) + ' · ' + (lid.kod || '') + ' (Excel 5 varaq)');
+    const orgPrefix = lid.korxona ? (lid.korxona + ' · ') : '';
+    fdExcel.append('caption', '📊 ' + orgPrefix + (lid.filial || 'Filial') + ' · ' + oyNomi(j.oy) + ' · ' + (lid.kod || '') + ' (Excel 5 varaq)');
     const r2 = await postRequest(base + '/sendDocument', fdExcel);
     if (!r2.ok) return { ok: false, sabab: 'Xabar ketdi, lekin Excel ketmadi: ' + r2.sabab };
 

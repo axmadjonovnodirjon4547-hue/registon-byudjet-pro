@@ -74,16 +74,18 @@ const RegistonPdf = (function () {
     }
 
     const st = STATUSLAR[n.status];
+    const orgName = String(lid.korxona || 'Registon Oʻquv Markazi').trim();
+    const branchName = String(lid.filial || 'Filial').trim();
     // Header Banner
     doc.setFillColor(232, 78, 16);
     doc.rect(0, 0, 210, 32, 'F');
     doc.setTextColor(255, 255, 255);
     useFont(true);
-    doc.setFontSize(17);
-    doc.text('REGISTON — FILIAL BYUDJETI', 14, 15);
+    doc.setFontSize(16);
+    doc.text(orgName.slice(0, 36).toUpperCase() + ' — BYUDJET', 14, 15);
     useFont(false);
     doc.setFontSize(10);
-    doc.text((lid.filial || 'Dangʻara filiali') + '  |  ' + oyNomi(j.oy) + '  |  Kod: ' + (lid.kod || '-') + '  |  SHA: ' + (lid.sha || '-'), 14, 24);
+    doc.text(branchName + '  |  ' + oyNomi(j.oy) + '  |  Kod: ' + (lid.kod || '-') + '  |  SHA: ' + (lid.sha || '-'), 14, 24);
 
     // Summary Box
     doc.setTextColor(29, 29, 27);

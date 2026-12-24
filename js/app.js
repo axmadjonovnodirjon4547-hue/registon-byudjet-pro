@@ -53,11 +53,11 @@ function defaultJavob(isUser) {
 }
 
 function defaultBossLid() {
-  return { filial: 'Dangʻara filiali', ism: 'Nodirbek Ahmadjonov', tel: '909902700', kod: '', sha: '', sana: '', yangilangan: false };
+  return { korxona: 'Registon Oʻquv Markazi', filial: 'Dangʻara filiali', ism: 'Nodirbek Ahmadjonov', tel: '909902700', kod: '', sha: '', sana: '', yangilangan: false };
 }
 
 function defaultUserLid() {
-  return { filial: '', ism: '', tel: '', kod: '', sha: '', sana: '', yangilangan: false };
+  return { korxona: '', filial: '', ism: '', tel: '', kod: '', sha: '', sana: '', yangilangan: false };
 }
 
 const state = {
@@ -430,7 +430,7 @@ function viewHome() {
         '<div class="hero-glare"></div>' +
         '<div class="hero-grid">' +
           '<div>' +
-            '<div class="hero-eyebrow">' + ICONS.registonBook + ' <span>Boss kabineti · ' + escapeHtml(l.filial || 'Dangʻara filiali') + ' · ' + escapeHtml(oyNomi(j.oy)) + '</span></div>' +
+            '<div class="hero-eyebrow">' + ICONS.registonBook + ' <span>Boss kabineti · ' + escapeHtml((l.korxona ? l.korxona + ' · ' : '') + (l.filial || 'Dangʻara filiali')) + ' · ' + escapeHtml(oyNomi(j.oy)) + '</span></div>' +
             '<h1 class="hero-title">Hamma filiallar va byudjet nazorati bitta joyda</h1>' +
             '<p class="hero-sub">3 profil (Xodim / Admin / Boss), Login + Parol + Telegram OTP, 5 varaqli Excel (.xlsx) va PDF.</p>' +
             '<div class="hero-actions">' +
@@ -483,16 +483,21 @@ function viewForma() {
   return '' +
     '<div class="card-3d wizard-card">' +
       (isUser ? '<div class="live-banner" style="margin:0 0 16px;">Oddiy foydalanuvchi kabineti: byudjetni toʻldiring, javobni koʻrib PDF yuklab oling.</div>' : '') +
-      '<h1 style="margin:0 0 6px;font-size:24px;font-weight:800;">Filial va masʼul maʼlumotlari</h1>' +
-      '<p class="muted" style="margin:0 0 20px;">Maʼlumotlaringizni toʻldiring va savollarga oʻting.</p>' +
+      '<h1 style="margin:0 0 6px;font-size:24px;font-weight:800;">Korxona, filial va masʼul maʼlumotlari</h1>' +
+      '<p class="muted" style="margin:0 0 20px;">Korxona va filial nomini qoʻlda yozing — boshqa tashkilot va filiallar ham bemalol ishlata oladi.</p>' +
       '<div class="field">' +
-        '<label for="f-filial-pick">Filial nomi</label>' +
-        '<div class="input-box"><select id="f-filial-pick">' +
-          '<option value="">— Filialni tanlang —</option>' +
+        '<label for="f-korxona">1. Korxona / tashkilot nomi</label>' +
+        '<div class="input-box"><input id="f-korxona" type="text" value="' + escapeHtml(l.korxona || '') + '" placeholder="Masalan: Registon Oʻquv Markazi"></div>' +
+      '</div>' +
+      '<div class="field">' +
+        '<label for="f-filial-input">2. Filial nomi</label>' +
+        '<p class="field-hint">Filial nomini qoʻlda yozing (yoki mavjud variantdan tanlang).</p>' +
+        '<div class="input-box"><input id="f-filial-input" type="text" list="f-filial-list" value="' + escapeHtml(l.filial || '') + '" placeholder="Masalan: Dangʻara filiali"></div>' +
+        '<datalist id="f-filial-list">' +
           state.branches.map(function (b) {
-            return '<option value="' + escapeHtml(b) + '"' + (l.filial === b ? ' selected' : '') + '>' + escapeHtml(b) + '</option>';
+            return '<option value="' + escapeHtml(b) + '">';
           }).join('') +
-        '</select></div>' +
+        '</datalist>' +
       '</div>' +
       '<div class="field">' +
         '<label for="f-ism">Masʼul F.I.SH.</label>' +
@@ -649,7 +654,7 @@ function viewResult() {
         '<div class="hero-glare"></div>' +
         '<div class="hero-grid">' +
           '<div>' +
-            '<div class="hero-eyebrow">' + st.belgi + ' <span>' + st.nom + ' · ' + escapeHtml(l.filial || 'Filial') + ' · ' + escapeHtml(oyNomi(j.oy)) + '</span></div>' +
+            '<div class="hero-eyebrow">' + st.belgi + ' <span>' + st.nom + ' · ' + escapeHtml((l.korxona ? l.korxona + ' · ' : '') + (l.filial || 'Filial')) + ' · ' + escapeHtml(oyNomi(j.oy)) + '</span></div>' +
             '<h1 class="hero-title">' + formatMlnSom(n.foyda) + ' sof foyda</h1>' +
             '<p class="hero-sub">' + escapeHtml(n.xulosa) + ' ' + escapeHtml(keyingiQadamMatni(n)) + '</p>' +
             '<div class="hero-actions">' +
@@ -771,7 +776,7 @@ function viewInbox() {
       const revBadge = rec.reviewStatus === 'approved' ? ' · Tasdiqlandi' : (rec.reviewStatus === 'revised' ? ' · Qaytarildi' : '');
       return '<div class="archive-item">' +
         '<div>' +
-          '<strong>' + escapeHtml(rec.lid.filial) + ' — ' + escapeHtml(oyNomi(rec.javob.oy)) + '</strong> ' +
+          '<strong>' + escapeHtml((rec.lid.korxona ? rec.lid.korxona + ' · ' : '') + rec.lid.filial) + ' — ' + escapeHtml(oyNomi(rec.javob.oy)) + '</strong> ' +
           '<span class="pill-status pill-' + calc.status + '">' + st.belgi + ' ' + st.nom + ' (' + formatFoiz(calc.marja) + ')' + escapeHtml(revBadge) + '</span>' +
           '<div class="muted" style="margin-top:4px;">Masʼul: ' + escapeHtml(rec.lid.ism) + ' (' + escapeHtml(rec.lid.telKorinish || '') + ') · Foyda: ' + formatMlnSom(calc.foyda) + ' · ' + escapeHtml(rec.savedAt || '') + '</div>' +
         '</div>' +
@@ -839,7 +844,7 @@ function viewArchive() {
       const st = STATUSLAR[calc.status];
       return '<div class="archive-item">' +
         '<div>' +
-          '<strong>' + escapeHtml(rec.lid.filial) + ' — ' + escapeHtml(oyNomi(rec.javob.oy)) + '</strong> ' +
+          '<strong>' + escapeHtml((rec.lid.korxona ? rec.lid.korxona + ' · ' : '') + rec.lid.filial) + ' — ' + escapeHtml(oyNomi(rec.javob.oy)) + '</strong> ' +
           '<span class="pill-status pill-' + calc.status + '">' + st.belgi + ' ' + st.nom + ' (' + formatFoiz(calc.marja) + ')</span>' +
           '<div class="muted" style="margin-top:4px;">Tushum: ' + formatMlnSom(calc.tushum) + ' · Xarajat: ' + formatMlnSom(calc.jami) + ' · Foyda: ' + formatMlnSom(calc.foyda) + ' · Kod: ' + escapeHtml(rec.lid.kod) + '</div>' +
         '</div>' +
@@ -992,7 +997,7 @@ async function handleDownloadExcel(overrideRec) {
     const j = overrideRec ? overrideRec.javob : curJavob();
     const l = overrideRec ? overrideRec.lid : curLid();
     const n = hisobla(j, state.meyorlar, state.customItems);
-    const name = faylNominiTozala(l.filial, j.oy, 'xlsx');
+    const name = faylNominiTozala(l.filial, j.oy, 'xlsx', l.korxona);
     const blob = await RegistonExcel.generateBlob(n, j, l);
     RegistonExcel.downloadBlob(blob, name);
     toast('Excel (.xlsx) yuklab olindi!');
@@ -1007,7 +1012,7 @@ async function handleDownloadPdf(overrideRec) {
     const j = overrideRec ? overrideRec.javob : curJavob();
     const l = overrideRec ? overrideRec.lid : curLid();
     const n = hisobla(j, state.meyorlar, state.customItems);
-    const name = faylNominiTozala(l.filial, j.oy, 'pdf');
+    const name = faylNominiTozala(l.filial, j.oy, 'pdf', l.korxona);
     const blob = await RegistonPdf.generateBlob(n, j, l);
     RegistonExcel.downloadBlob(blob, name);
     toast('PDF yuklab olindi!');
@@ -1033,12 +1038,12 @@ async function handleSendTelegram() {
     });
     saveState();
 
-    const excelName = faylNominiTozala(l.filial, j.oy, 'xlsx');
+    const excelName = faylNominiTozala(l.filial, j.oy, 'xlsx', l.korxona);
     const excelBlob = await RegistonExcel.generateBlob(n, j, l);
     let pdfBlob = null, pdfName = '';
     if (state.secrets.sendPdfToo) {
       try {
-        pdfName = faylNominiTozala(l.filial, j.oy, 'pdf');
+        pdfName = faylNominiTozala(l.filial, j.oy, 'pdf', l.korxona);
         pdfBlob = await RegistonPdf.generateBlob(n, j, l);
       } catch (_) { pdfBlob = null; }
     }
@@ -1182,8 +1187,13 @@ function bindEvents() {
     });
   });
 
-  const fp = document.getElementById('f-filial-pick');
-  if (fp) fp.addEventListener('change', function () { curLid().filial = fp.value; saveState(); });
+  const fk = document.getElementById('f-korxona');
+  if (fk) fk.addEventListener('input', function () { curLid().korxona = fk.value; saveState(); });
+  const fp = document.getElementById('f-filial-input');
+  if (fp) {
+    fp.addEventListener('input', function () { curLid().filial = fp.value; saveState(); });
+    fp.addEventListener('change', function () { curLid().filial = fp.value; saveState(); });
+  }
   const fi = document.getElementById('f-ism');
   if (fi) fi.addEventListener('input', function () { curLid().ism = fi.value; saveState(); });
   const ft = document.getElementById('f-tel');
@@ -1329,6 +1339,7 @@ function bindEvents() {
         l.yangilangan = false;
         if (state.role === 'user') {
           const sess = RegistonAuth.getSession();
+          l.korxona = '';
           l.filial = '';
           l.ism = sess ? (sess.firstName + ' ' + sess.lastName).trim() : '';
           l.tel = sess ? sess.phone : '';
@@ -1343,9 +1354,13 @@ function bindEvents() {
         catch (_) { toast('Linkni qoʻlda nusxalang'); }
       } else if (act === 'forma-next') {
         const err = document.getElementById('forma-err');
-        if (!l.filial || l.filial.trim().length < 3) { err.textContent = 'Filialni tanlang.'; err.classList.remove('hidden'); return; }
+        if (!l.korxona || l.korxona.trim().length < 2) { err.textContent = 'Korxona yoki tashkilot nomini kiriting.'; err.classList.remove('hidden'); return; }
+        if (!l.filial || l.filial.trim().length < 2) { err.textContent = 'Filial nomini kiriting.'; err.classList.remove('hidden'); return; }
         if (l.ism.trim().length < 2) { err.textContent = 'Ismingizni kiriting.'; err.classList.remove('hidden'); return; }
         if (l.tel.length !== 9) { err.textContent = 'Telefon raqamni 9 xona kiriting.'; err.classList.remove('hidden'); return; }
+        l.korxona = l.korxona.trim();
+        l.filial = l.filial.trim();
+        if (state.branches.indexOf(l.filial) === -1) state.branches.push(l.filial);
         state.step = 0;
         state.view = 'wizard';
         saveState();

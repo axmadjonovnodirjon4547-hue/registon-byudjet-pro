@@ -84,11 +84,13 @@ assert.equal(eng.safeExcelText('Akfa uchun 4 mln'), 'Akfa uchun 4 mln');
 assert.equal(eng.escapeHtml('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;');
 
 // 5. SHA-256 checksum testi
-const hash1 = await eng.hisobImzo(scenarioA, { filial: "Dang'ara filiali" }, customItems);
-const hash2 = await eng.hisobImzo(scenarioA, { filial: "Dang'ara filiali" }, customItems);
-const hash3 = await eng.hisobImzo({ ...scenarioA, arenda: 19000000 }, { filial: "Dang'ara filiali" }, customItems);
+const hash1 = await eng.hisobImzo(scenarioA, { korxona: "Registon", filial: "Dang'ara filiali" }, customItems);
+const hash2 = await eng.hisobImzo(scenarioA, { korxona: "Registon", filial: "Dang'ara filiali" }, customItems);
+const hash3 = await eng.hisobImzo({ ...scenarioA, arenda: 19000000 }, { korxona: "Registon", filial: "Dang'ara filiali" }, customItems);
+const hash4 = await eng.hisobImzo(scenarioA, { korxona: "Boshqa Korxona", filial: "Dang'ara filiali" }, customItems);
 assert.equal(hash1, hash2);
 assert.notEqual(hash1, hash3);
+assert.notEqual(hash1, hash4);
 
 console.log('✅ ALL TESTS PASSED!');
 console.log('   Scenario A:', resA.status.toUpperCase(), '| Marja:', resA.marja.toFixed(1) + '%', '| Foyda:', eng.formatSom(resA.foyda));
