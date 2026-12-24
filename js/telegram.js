@@ -229,5 +229,31 @@ const RegistonTelegram = (function () {
     return await postRequest(proxyUrl.replace(/\/$/, '') + '/setup-webhook', '{}', headers);
   }
 
-  return { buildMessageHtml, testConnection, sendReport, detectChats, fetchSubmissions, fetchGlobalConfig, saveGlobalConfig, setupWebhook };
+  async function verifyRoleAuth(secrets, role, roleSecret) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: true, localOnly: true };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/verify-role-auth', JSON.stringify({ role: role }), headers);
+  }
+
+  async function reviewSubmission(secrets, roleSecret, payload) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, localOnly: true, sabab: 'Faqat lokal saqlandi.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/review-submission', JSON.stringify(payload || {}), headers);
+  }
+
+  async function fetchLeaderboard(secrets) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/leaderboard', '{}', headers);
+  }
+
+  return { buildMessageHtml, testConnection, sendReport, detectChats, fetchSubmissions, fetchGlobalConfig, saveGlobalConfig, setupWebhook, verifyRoleAuth, reviewSubmission, fetchLeaderboard };
 })();

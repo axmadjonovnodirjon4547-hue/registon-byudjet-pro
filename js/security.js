@@ -97,17 +97,19 @@ const RegistonSecurity = (function () {
     return !!localStorage.getItem(pinKeyFor(r));
   }
 
-  function getLockMeta() {
-    try { return JSON.parse(localStorage.getItem(SEC_KEYS.LOCK_STATE) || '{"fails":0,"until":0}'); }
+  function getLockMeta(role) {
+    const k = SEC_KEYS.LOCK_STATE + ':' + (role || 'boss');
+    try { return JSON.parse(localStorage.getItem(k) || '{"fails":0,"until":0}'); }
     catch (_) { return { fails: 0, until: 0 }; }
   }
 
-  function setLockMeta(meta) {
-    try { localStorage.setItem(SEC_KEYS.LOCK_STATE, JSON.stringify(meta)); } catch (_) {}
+  function setLockMeta(meta, role) {
+    const k = SEC_KEYS.LOCK_STATE + ':' + (role || 'boss');
+    try { localStorage.setItem(k, JSON.stringify(meta)); } catch (_) {}
   }
 
-  function getRemainingCooldown() {
-    const diff = (getLockMeta().until || 0) - Date.now();
+  function getRemainingCooldown(role) {
+    const diff = (getLockMeta(role).until || 0) - Date.now();
     return diff > 0 ? Math.ceil(diff / 1000) : 0;
   }
 
@@ -119,7 +121,7 @@ const RegistonSecurity = (function () {
     }
     const hashed = await hashPin(clean);
     localStorage.setItem(pinKeyFor(r), JSON.stringify(hashed));
-    setLockMeta({ fails: 0, until: 0 });
+    setLockMeta({ fails: 0, until: 0 }, r);
     if (r === 'boss' && currentSecrets) {
       await saveSecrets(currentSecrets, clean);
     }
@@ -128,7 +130,7 @@ const RegistonSecurity = (function () {
 
   async function verifyPin(pin, role) {
     const r = role || 'boss';
-    const cooldown = getRemainingCooldown();
+    const cooldown = getRemainingCooldown(r);
     if (cooldown > 0) {
       return { ok: false, lockedSeconds: cooldown, sabab: cooldown + ' soniya kuting (xavfsizlik bloki).' };
     }
@@ -138,18 +140,18 @@ const RegistonSecurity = (function () {
     const stored = JSON.parse(raw);
     const check = await hashPin(String(pin || '').replace(/\D/g, ''), stored.salt);
     if (check.hash === stored.hash) {
-      setLockMeta({ fails: 0, until: 0 });
+      setLockMeta({ fails: 0, until: 0 }, r);
       return { ok: true };
     }
-    const meta = getLockMeta();
+    const meta = getLockMeta(r);
     meta.fails = (meta.fails || 0) + 1;
     if (meta.fails >= 5) {
       meta.until = Date.now() + 30000;
       meta.fails = 0;
-      setLockMeta(meta);
+      setLockMeta(meta, r);
       return { ok: false, lockedSeconds: 30, sabab: '5 marta notoʻgʻri kiritildi. 30 soniyaga bloklandi.' };
     }
-    setLockMeta(meta);
+    setLockMeta(meta, r);
     return { ok: false, left: 5 - meta.fails, sabab: 'PIN notoʻgʻri. Yana ' + (5 - meta.fails) + ' urinish qoldi.' };
   }
 
@@ -157,7 +159,7 @@ const RegistonSecurity = (function () {
     const r = role || 'boss';
     localStorage.removeItem(pinKeyFor(r));
     if (r === 'boss') localStorage.removeItem(SEC_KEYS.LEGACY_PIN);
-    setLockMeta({ fails: 0, until: 0 });
+    setLockMeta({ fails: 0, until: 0 }, r);
     if (r === 'boss' && currentSecrets) {
       try { localStorage.setItem(SEC_KEYS.VAULT, JSON.stringify({ plain: true, data: currentSecrets })); } catch (_) {}
     }

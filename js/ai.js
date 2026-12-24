@@ -71,6 +71,22 @@ const RegistonAI = (function () {
       risks.push('Maqsad «Oʻsish» tanlangan, lekin Marketing xarajati 0 — oʻquvchi oqimi qayerdan kelishini aniqlang.');
     }
 
+    // 6. Unit-Ekonomika (Zararsizlik / Break-even) & Cash Flow (ДДС — kassaviy uzilish xavfi)
+    if (n.tushum > 0 && n.zararsizlikOquvchi > 0) {
+      const zaxira = n.oquvchilar - n.zararsizlikOquvchi;
+      insights.push(
+        'Unit-ekonomika (P&L): zararsizlik nuqtasi ' + n.zararsizlikOquvchi + ' nafar oʻquvchi (' +
+        (zaxira >= 0 ? '+' + zaxira + ' nafar xavfsizlik zaxirasi' : Math.abs(zaxira) + ' nafar yetmayapti') +
+        '), 1 oʻquvchidan sof foyda ' + formatSon(n.birOquvchiFoyda) + ' soʻm.'
+      );
+    }
+    if (n.tushum > 0 && n.cashGapXavfi > 45) {
+      risks.push('Cash Flow (ДДС) xavfi: arenda va avanslar oy boshida tushumning ' + formatFoiz(n.cashGapXavfi) + ' qismini band qilmoqda (kassaviy uzilish xavfi).');
+      actions.push('Kassaviy uzilish (Cash Gap) boʻlmasligi uchun oʻquvchi toʻlovlarini oyning 1–10-kunlarida yigʻishni kuchaytiring.');
+    } else if (n.tushum > 0) {
+      insights.push('Cash Flow (ДДС): oy boshidagi majburiy toʻlov yuklamasi ' + formatFoiz(n.cashGapXavfi) + ' — kassa oqimi barqaror.');
+    }
+
     score = Math.max(5, Math.min(100, score));
     const orgPrefix = lid.korxona ? (lid.korxona + ' — ') : '';
     return {
@@ -91,8 +107,8 @@ const RegistonAI = (function () {
 
     return 'Siz tajribali moliya direktori va biznes maslahatchisisiz. Oʻzbek tilida loʻnda, faktlarga asoslangan (suvli gaplarsiz!) tahlil va amaliy maslahat bering.\n\n' +
       'Korxona: ' + (lid.korxona || 'Registon Oʻquv Markazi') + ' | Filial: ' + (lid.filial || 'Filial') + ' | Oy: ' + oyNomi(j.oy) + '\n' +
-      'Oʻquvchilar: ' + n.oquvchilar + ' nafar | Oʻrtacha chek: ' + formatSon(n.tolov) + ' soʻm\n' +
-      'Tushum: ' + formatSon(n.tushum) + ' | Xarajat: ' + formatSon(n.jami) + ' | Sof foyda: ' + formatSon(n.foyda) + ' (' + formatFoiz(n.marja) + ')\n' +
+      'Oʻquvchilar: ' + n.oquvchilar + ' nafar (Zararsizlik / Break-even: ' + n.zararsizlikOquvchi + ' nafar) | Oʻrtacha chek: ' + formatSon(n.tolov) + ' soʻm\n' +
+      'P&L: Tushum ' + formatSon(n.tushum) + ' | Xarajat ' + formatSon(n.jami) + ' | Sof foyda ' + formatSon(n.foyda) + ' (' + formatFoiz(n.marja) + ') | Cash Flow oy boshi yuklamasi: ' + formatFoiz(n.cashGapXavfi) + '\n' +
       'Status: ' + STATUSLAR[n.status].nom + '\n' +
       'Guruhlar: ' + grps + '\n' +
       'Eng katta moddalar: ' + top + '\n' +

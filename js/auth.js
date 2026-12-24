@@ -247,9 +247,65 @@ const RegistonAuth = (function () {
         phone: userObj.phone,
         firstName: userObj.firstName,
         lastName: userObj.lastName,
-        filial: userObj.filial
+        korxona: userObj.korxona || '',
+        filial: userObj.filial || '',
+        position: userObj.position || '',
+        bio: userObj.bio || '',
+        avatar: userObj.avatar || ''
       }));
     } catch (_) {}
+  }
+
+  function updateProfile(updates) {
+    const sess = getSession();
+    if (!sess) return null;
+    const list = loadUsers();
+    const idx = list.findIndex(function (u) { return u.id === sess.id; });
+    const clean = {
+      firstName: String(updates.firstName !== undefined ? updates.firstName : sess.firstName).trim().slice(0, 40),
+      lastName: String(updates.lastName !== undefined ? updates.lastName : sess.lastName).trim().slice(0, 40),
+      korxona: String(updates.korxona !== undefined ? updates.korxona : (sess.korxona || '')).trim().slice(0, 60),
+      filial: String(updates.filial !== undefined ? updates.filial : (sess.filial || '')).trim().slice(0, 60),
+      position: String(updates.position !== undefined ? updates.position : (sess.position || '')).trim().slice(0, 60),
+      bio: String(updates.bio !== undefined ? updates.bio : (sess.bio || '')).trim().slice(0, 140),
+      avatar: updates.avatar !== undefined ? String(updates.avatar).slice(0, 65000) : (sess.avatar || '')
+    };
+    if (idx >= 0) {
+      Object.assign(list[idx], clean);
+      saveUsers(list);
+      setSession(list[idx]);
+      return list[idx];
+    }
+    const merged = Object.assign({}, sess, clean);
+    setSession(merged);
+    return merged;
+  }
+
+  function getBossProfile() {
+    try {
+      return JSON.parse(localStorage.getItem('rbp-boss-profile-v1') || 'null') || {
+        firstName: 'Nodirbek', lastName: 'Ahmadjonov', position: 'Filial rahbari (Boss)',
+        korxona: 'Registon Oʻquv Markazi', filial: 'Dangʻara filiali',
+        bio: 'Natija va tizimli boshqaruv', avatar: ''
+      };
+    } catch (_) {
+      return { firstName: 'Nodirbek', lastName: 'Ahmadjonov', position: 'Boss', korxona: '', filial: '', bio: '', avatar: '' };
+    }
+  }
+
+  function saveBossProfile(updates) {
+    const cur = getBossProfile();
+    const next = Object.assign({}, cur, {
+      firstName: String(updates.firstName !== undefined ? updates.firstName : cur.firstName).trim().slice(0, 40),
+      lastName: String(updates.lastName !== undefined ? updates.lastName : cur.lastName).trim().slice(0, 40),
+      position: String(updates.position !== undefined ? updates.position : cur.position).trim().slice(0, 60),
+      korxona: String(updates.korxona !== undefined ? updates.korxona : cur.korxona).trim().slice(0, 60),
+      filial: String(updates.filial !== undefined ? updates.filial : cur.filial).trim().slice(0, 60),
+      bio: String(updates.bio !== undefined ? updates.bio : cur.bio).trim().slice(0, 140),
+      avatar: updates.avatar !== undefined ? String(updates.avatar).slice(0, 65000) : (cur.avatar || '')
+    });
+    try { localStorage.setItem('rbp-boss-profile-v1', JSON.stringify(next)); } catch (_) {}
+    return next;
   }
 
   function getSession() {
@@ -266,6 +322,9 @@ const RegistonAuth = (function () {
     verifyOtp,
     registerUser,
     loginWithPassword,
+    updateProfile,
+    getBossProfile,
+    saveBossProfile,
     getSession,
     logout,
     hasAdminOrBossAccount,

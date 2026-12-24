@@ -33,14 +33,15 @@ const ICONS = {
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
   sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
   crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h20L20 7l-4 5-4-7-4 7-4-5-2 11z"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.1 1.3-2 3-2s3 .9 3 2-1.3 2-3 2-3 .9-3 2 1.3 2 3 2 3-.9 3-2"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>',
   registonBook: '<svg viewBox="0 0 90 68" fill="none" aria-hidden="true"><path d="M0 37 V23 C0 14 9 9 20 10 C30 11 35 19 37 32 L37 44 C26 33 11 33 0 37 Z" fill="currentColor"/><path d="M39 44 V31 C40 17 48 11 63 10 C75 9 83 6 89 0 C89 19 79 29 63 32 C51 34 44 38 39 44 Z" fill="currentColor"/><rect x="0" y="48" width="79" height="18" fill="currentColor"/></svg>'
 };
 
 const ROLE_META = {
-  user: { label: 'Xodim', title: 'Oddiy foydalanuvchi kabineti', icon: ICONS.users },
-  admin: { label: 'Admin', title: 'Admin kabineti (Bot & Qabul)', icon: ICONS.bot },
-  boss: { label: 'Boss', title: 'Boss kabineti (Toʻliq nazorat)', icon: ICONS.crown }
+  user: { label: 'Xodim', title: 'Oddiy foydalanuvchi kabineti', icon: ICONS.users, badgeClass: 'role-pill-user' },
+  admin: { label: 'Admin', title: 'Admin kabineti (Moliya nazoratchisi)', icon: ICONS.shield, badgeClass: 'role-pill-admin' },
+  boss: { label: 'Boss', title: 'Boss kabineti (Toʻliq nazorat)', icon: ICONS.crown, badgeClass: 'role-pill-boss' }
 };
 
 function defaultJavob(isUser) {
@@ -79,13 +80,23 @@ const state = {
   aiReport: null,
   aiQuestion: '',
   aiLoading: false,
+  aiSubIdx: -1,
+  coinRewards: [
+    '1-oʻrin: Oyning eng yaxshi boshqaruvchisi diplomi + kitob sovgʻasi',
+    '2-oʻrin: Jamoaviy kofe-breyk sertifikati',
+    '3-oʻrin: Maxsus tashakkurnoma va nishon'
+  ],
+  serverLeaderboard: null,
+  whatIf: { dStudents: 0, dPrice: 0, dCostPct: 0 },
   authMode: 'register', // 'register' | 'login'
   otpSent: false,
   otpStatus: '',
-  authDraft: { firstName: '', lastName: '', phone: '', password: '', otpCode: '', tgChatId: '' },
+  authDraft: { firstName: '', lastName: '', phone: '', password: '', otpCode: '', tgChatId: '', roleSecret: '' },
   pendingRoleUnlock: null,
   lockedUrlUser: false,
+  lockedUrlAdmin: false,
   sessionPin: null,
+  sessionRoleSecret: '',
   unlocked: true,
   pinBuffer: '',
   tgStatus: null,
@@ -111,15 +122,28 @@ function autoPagesApiUrl() {
 
 function effectiveSecrets() {
   const s = state.secrets || {};
-  if (s.proxyUrl || (s.botToken && s.chatId)) return s;
-  const apiUrl = state.userWorkerUrl || autoPagesApiUrl();
-  return apiUrl ? Object.assign({}, s, { proxyUrl: apiUrl }) : s;
+  if (state.role === 'boss' && (s.proxyUrl || (s.botToken && s.chatId))) return s;
+  const apiUrl = s.proxyUrl || state.userWorkerUrl || autoPagesApiUrl();
+  return apiUrl ? { proxyUrl: apiUrl, accessKey: state.role === 'boss' ? (s.accessKey || '') : '' } : (state.role === 'boss' ? s : {});
 }
 
 function effectiveUserSecrets() {
   const s = state.secrets || {};
   const apiUrl = state.userWorkerUrl || s.proxyUrl || autoPagesApiUrl();
   return apiUrl ? { proxyUrl: apiUrl, accessKey: s.accessKey || '' } : s;
+}
+
+function clearNonBossSecrets() {
+  state.secrets = {
+    botToken: '',
+    chatId: '',
+    proxyUrl: state.userWorkerUrl || autoPagesApiUrl() || '',
+    accessKey: '',
+    geminiKey: '',
+    autoSend: false,
+    sendPdfToo: false
+  };
+  state.sessionPin = null;
 }
 
 function saveState() {
@@ -138,6 +162,7 @@ function saveState() {
       submissions: state.submissions,
       archive: state.archive,
       userWorkerUrl: state.userWorkerUrl,
+      coinRewards: state.coinRewards,
       configUpdatedAt: state.configUpdatedAt || ''
     }));
   } catch (_) {}
@@ -170,6 +195,7 @@ function loadState() {
         if (Array.isArray(data.submissions)) state.submissions = data.submissions;
         if (Array.isArray(data.archive)) state.archive = data.archive;
         if (data.userWorkerUrl || data.staffWorkerUrl) state.userWorkerUrl = data.userWorkerUrl || data.staffWorkerUrl;
+        if (Array.isArray(data.coinRewards) && data.coinRewards.length) state.coinRewards = data.coinRewards;
         if (data.configUpdatedAt) state.configUpdatedAt = data.configUpdatedAt;
         if (data.role === 'user' || data.cabinet === 'staff') state.role = 'user';
         else if (data.role === 'admin') state.role = 'admin';
@@ -196,7 +222,10 @@ function loadState() {
       }
     } else if (m === 'admin') {
       state.role = 'admin';
-      state.view = 'inbox';
+      state.lockedUrlAdmin = true;
+      clearNonBossSecrets();
+      const sess = RegistonAuth.getSession();
+      state.view = (sess && sess.role === 'admin') ? 'inbox' : 'auth';
       state.unlocked = !RegistonSecurity.hasPin('admin');
       if (!state.unlocked) state.pendingRoleUnlock = 'admin';
     } else if (m === 'boss') {
@@ -246,14 +275,20 @@ function getNavForRole(role) {
       { id: 'forma', label: 'Byudjet tuzish', icon: ICONS.plus },
       { id: 'result', label: 'Natijam & PDF', icon: ICONS.pdf },
       { id: 'ai', label: 'AI Maslahatchi', icon: ICONS.spark },
-      { id: 'profiles', label: 'Profil', icon: ICONS.lock }
+      { id: 'coins', label: 'Reyting & Coin', icon: ICONS.coin },
+      { id: 'profiles', label: 'Mening profilim', icon: ICONS.lock }
     ];
   }
   if (role === 'admin') {
+    const sess = RegistonAuth.getSession();
+    if (!sess || sess.role !== 'admin') {
+      return [{ id: 'auth', label: 'Admin kirish', icon: ICONS.lock }];
+    }
     return [
-      { id: 'inbox', label: 'Kelgan byudjetlar', icon: ICONS.users },
-      { id: 'ai', label: 'AI Analiz', icon: ICONS.spark },
-      { id: 'profiles', label: 'Profillar', icon: ICONS.lock }
+      { id: 'inbox', label: 'Kelganlar (' + state.submissions.length + ')', icon: ICONS.users },
+      { id: 'ai', label: 'AI & Simulyator', icon: ICONS.spark },
+      { id: 'coins', label: 'Reyting & Coin', icon: ICONS.coin },
+      { id: 'profiles', label: 'Admin profili', icon: ICONS.lock }
     ];
   }
   return [
@@ -261,9 +296,51 @@ function getNavForRole(role) {
     { id: 'forma', label: 'Yangi byudjet', icon: ICONS.plus },
     { id: 'ai', label: 'AI Maslahatchi', icon: ICONS.spark },
     { id: 'inbox', label: 'Kelganlar (' + state.submissions.length + ')', icon: ICONS.users },
+    { id: 'coins', label: 'Reyting & Coin', icon: ICONS.coin },
     { id: 'archive', label: 'Arxiv', icon: ICONS.archive },
     { id: 'settings', label: 'Sozlamalar', icon: ICONS.settings }
   ];
+}
+
+function activeProfileData() {
+  if (state.role === 'boss') return RegistonAuth.getBossProfile();
+  const sess = RegistonAuth.getSession();
+  if (sess && sess.role === state.role) return sess;
+  return null;
+}
+
+function avatarHtml(prof, isMini) {
+  const cls = 'avatar-ring' + (isMini ? ' avatar-mini' : '');
+  if (prof && prof.avatar) {
+    return '<span class="' + cls + '"><img src="' + escapeHtml(prof.avatar) + '" alt="Avatar" class="avatar-img"></span>';
+  }
+  const ch = ((prof && prof.firstName ? prof.firstName[0] : 'R') + (prof && prof.lastName ? prof.lastName[0] : '')).toUpperCase();
+  return '<span class="' + cls + '">' + escapeHtml(ch) + '</span>';
+}
+
+function compressAvatarFile(file) {
+  return new Promise(function (resolve, reject) {
+    const reader = new FileReader();
+    reader.onload = function () {
+      const img = new Image();
+      img.onload = function () {
+        const size = 160;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = Math.floor((img.width - minSide) / 2);
+        const sy = Math.floor((img.height - minSide) / 2);
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = function () { reject(new Error('Rasmni oʻqib boʻlmadi.')); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { reject(new Error('Faylni oʻqib boʻlmadi.')); };
+    reader.readAsDataURL(file);
+  });
 }
 
 /* ---------- RENDER SHELL ---------- */
@@ -280,6 +357,9 @@ function render() {
   if (role === 'user' && (!sess || sess.role !== 'user') && state.view !== 'profiles') {
     state.view = 'auth';
   }
+  if (role === 'admin' && (!sess || sess.role !== 'admin') && state.view !== 'profiles') {
+    state.view = 'auth';
+  }
 
   const navItems = getNavForRole(role);
   const allowedIds = navItems.map(function (i) { return i.id; });
@@ -291,6 +371,7 @@ function render() {
   const tgSec = effectiveSecrets();
   const tgOn = !!(tgSec.proxyUrl || (tgSec.botToken && tgSec.chatId));
   const rm = ROLE_META[role];
+  const urlLocked = (role === 'user' && state.lockedUrlUser) || (role === 'admin' && state.lockedUrlAdmin);
 
   let contentHtml = '';
   if (state.view === 'auth') contentHtml = viewAuth();
@@ -300,21 +381,26 @@ function render() {
   else if (state.view === 'result') contentHtml = viewResult();
   else if (state.view === 'ai') contentHtml = viewAI();
   else if (state.view === 'inbox') contentHtml = viewInbox();
+  else if (state.view === 'coins') contentHtml = viewCoins();
   else if (state.view === 'bot') contentHtml = viewBotAdminOnly();
   else if (state.view === 'archive') contentHtml = viewArchive();
   else if (state.view === 'settings') contentHtml = viewSettings();
   else if (state.view === 'profiles') contentHtml = viewProfiles();
 
-  const userBadge = sess && sess.role === 'user' && role === 'user'
-    ? '<div class="sec-pill on"><span>' + escapeHtml(sess.firstName + ' ' + sess.lastName) + '</span></div>' +
-      '<button type="button" class="btn btn-soft" style="min-height:38px;font-size:12px;" data-action="logout-user">Chiqish</button>'
+  const curProf = activeProfileData();
+  const profPill = curProf
+    ? '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--border);margin-bottom:6px;">' +
+        avatarHtml(curProf, true) +
+        '<div style="min-width:0;flex:1;"><div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(curProf.firstName + ' ' + curProf.lastName) + '</div><div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(curProf.position || rm.label) + '</div></div>' +
+      '</div>' +
+      ((role === 'user' || role === 'admin') ? '<button type="button" class="btn btn-soft" style="min-height:36px;font-size:12px;" data-action="logout-user">Chiqish</button>' : '')
     : '';
 
   const footerHtml = '<div class="sidebar-footer">' +
-    userBadge +
-    '<div class="sec-pill on"><span style="display:inline-flex;align-items:center;gap:6px;">' + rm.icon.replace('<svg ', '<svg width="14" height="14" ') + ' ' + rm.label + '</span><span>Faol</span></div>' +
-    (role !== 'user' ? '<div class="sec-pill' + (tgOn ? ' on' : '') + '"><span style="display:inline-flex;align-items:center;gap:6px;">' + ICONS.bot.replace('<svg ', '<svg width="14" height="14" ') + ' Telegram Bot</span><span>' + (tgOn ? 'Ulangan' : 'Sozlanmagan') + '</span></div>' : '') +
-    '<button type="button" class="btn btn-soft" style="min-height:40px;font-size:12px;" data-nav="profiles">' + ICONS.lock + ' Profillar (3)</button>' +
+    profPill +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span class="role-pill ' + rm.badgeClass + '">' + rm.icon.replace('<svg ', '<svg aria-hidden="true" ') + escapeHtml(rm.label) + '</span><span class="muted" style="font-size:11px;font-weight:700;">Faol</span></div>' +
+    (role === 'boss' ? '<div class="sec-pill' + (tgOn ? ' on' : '') + '"><span style="display:inline-flex;align-items:center;gap:6px;">' + ICONS.bot.replace('<svg ', '<svg width="14" height="14" ') + ' Telegram Bot</span><span>' + (tgOn ? 'Ulangan' : 'Sozlanmagan') + '</span></div>' : '') +
+    (!urlLocked ? '<button type="button" class="btn btn-soft" style="min-height:40px;font-size:12px;" data-nav="profiles">' + ICONS.lock + ' Profil & Kabinet</button>' : '') +
     '<div class="muted" style="font-size:11px;text-align:center;margin-top:4px;">@registan_dangara · 90 990 27 00</div>' +
   '</div>';
 
@@ -322,7 +408,7 @@ function render() {
     '<aside class="sidebar" aria-label="Yon menyu">' +
       '<div class="brand-box">' +
         '<img src="assets/logo.png" alt="Registon oʻquv markazi" class="brand-logo">' +
-        '<span class="brand-badge">' + rm.label + '</span>' +
+        '<span class="role-pill ' + rm.badgeClass + '">' + rm.icon.replace('<svg ', '<svg aria-hidden="true" ') + escapeHtml(rm.label) + '</span>' +
       '</div>' +
       '<nav class="nav-list">' +
         navItems.map(function (it) {
@@ -336,8 +422,8 @@ function render() {
       '<header class="mobile-header">' +
         '<img src="assets/logo.png" alt="Registon">' +
         '<div style="display:flex;gap:8px;align-items:center;">' +
-          '<span class="brand-badge">' + rm.label + '</span>' +
-          '<button type="button" class="icon-chip" data-nav="profiles" aria-label="Profillar">' + ICONS.lock + '</button>' +
+          '<span class="role-pill ' + rm.badgeClass + '">' + escapeHtml(rm.label) + '</span>' +
+          (!urlLocked ? '<button type="button" class="icon-chip" data-nav="profiles" aria-label="Profillar">' + ICONS.lock + '</button>' : '') +
         '</div>' +
       '</header>' +
       '<main class="main-content" id="main-content">' + contentHtml + '</main>' +
@@ -354,10 +440,15 @@ function render() {
   if (state.view === 'wizard') updateLiveIndicators();
 }
 
-/* ---------- ODDIY KIRISH: LOGIN / PAROL + ISM, FAMILIYA, TELEFON + TELEGRAM/SMS OTP ---------- */
+/* ---------- KIRISH (ODDIY FOYDALANUVCHI VA ADMIN): LOGIN / PAROL + TELEGRAM OTP ---------- */
 function viewAuth() {
   const isReg = state.authMode !== 'login';
+  const isAdmin = state.role === 'admin';
   const d = state.authDraft;
+  const roleWord = isAdmin ? 'Admin kabineti' : 'Oddiy kirish';
+  const adminSecField = isAdmin
+    ? '<div class="field"><label for="a-role-sec">Admin / Server ruxsat kodi (Boss bergan parol)</label><p class="field-hint">Filiallar hisobotini koʻrish va tasdiqlash uchun Boss bergan maxsus parolni kiriting.</p><div class="input-box"><input id="a-role-sec" type="password" value="' + escapeHtml(d.roleSecret || '') + '" placeholder="Admin ruxsat kodi"></div></div>'
+    : '';
   return '' +
     '<div class="card-3d wizard-card">' +
       '<div style="display:flex;gap:8px;margin-bottom:20px;">' +
@@ -365,7 +456,7 @@ function viewAuth() {
         '<button type="button" class="btn ' + (!isReg ? 'btn-primary' : 'btn-soft') + '" style="flex:1;" data-auth-tab="login">Kirish (Login/Parol)</button>' +
       '</div>' +
       (isReg
-        ? '<h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">Oddiy kirish — Roʻyxatdan oʻtish</h1>' +
+        ? '<h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">' + roleWord + ' — Roʻyxatdan oʻtish</h1>' +
           '<p class="muted" style="margin:0 0 18px;">Ism, familiya, telefon va parol kiriting. Tasdiqlash kodi Telegram bot (yoki SMS Worker) orqali yuboriladi.</p>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
             '<div class="field"><label for="a-fname">Ism</label><div class="input-box"><input id="a-fname" type="text" value="' + escapeHtml(d.firstName) + '" placeholder="Ali"></div></div>' +
@@ -373,6 +464,7 @@ function viewAuth() {
           '</div>' +
           '<div class="field"><label for="a-phone">Telefon raqamingiz</label><div class="input-box has-prefix"><span class="input-prefix">+998</span><input id="a-phone" type="tel" inputmode="numeric" value="' + escapeHtml(telFormat(d.phone)) + '" placeholder="90 123 45 67"></div></div>' +
           '<div class="field"><label for="a-pass">Parol oʻylab toping (kamida 4 belgi)</label><div class="input-box"><input id="a-pass" type="password" value="' + escapeHtml(d.password) + '" placeholder="••••"></div></div>' +
+          adminSecField +
           '<div class="field"><label for="a-tgid">Shaxsiy Telegram Chat ID (ixtiyoriy — kod toʻgʻri oʻzingizga borishi uchun)</label><p class="field-hint">Agar boʻsh qoldirsangiz, kod Admin/Boss Telegramiga boradi (yoki Eskiz SMS ulanganda SMS keladi).</p><div class="input-box"><input id="a-tgid" type="text" value="' + escapeHtml(d.tgChatId) + '" placeholder="Masalan: 123456789 (@myidbot dan)"></div></div>' +
           (state.otpSent
             ? '<div class="live-banner ok" style="margin-bottom:14px;">' + escapeHtml(state.otpStatus) + '</div>' +
@@ -383,10 +475,11 @@ function viewAuth() {
             '<button type="button" class="btn btn-tg" data-action="send-otp">' + ICONS.send + (state.otpSent ? ' Kodni qayta yuborish' : ' Telegram / SMS kod olish') + '</button>' +
             (state.otpSent ? '<button type="button" class="btn btn-primary" data-action="verify-register">Tasdiqlab kirish</button>' : '') +
           '</div>'
-        : '<h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">Telefon va parol bilan kirish</h1>' +
+        : '<h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">' + roleWord + ' — Telefon va parol bilan kirish</h1>' +
           '<p class="muted" style="margin:0 0 18px;">Avval roʻyxatdan oʻtgan boʻlsangiz, telefon raqamingiz va parolingizni kiriting.</p>' +
           '<div class="field"><label for="l-phone">Telefon raqam (Login)</label><div class="input-box has-prefix"><span class="input-prefix">+998</span><input id="l-phone" type="tel" inputmode="numeric" value="' + escapeHtml(telFormat(d.phone)) + '" placeholder="90 123 45 67"></div></div>' +
           '<div class="field"><label for="l-pass">Parol</label><div class="input-box"><input id="l-pass" type="password" value="' + escapeHtml(d.password) + '" placeholder="••••"></div></div>' +
+          adminSecField +
           '<p id="auth-err" class="err-text hidden" role="alert"></p>' +
           '<div class="wizard-foot">' +
             '<button type="button" class="btn btn-soft" data-auth-tab="register">Yangi hisob ochish</button>' +
@@ -396,20 +489,116 @@ function viewAuth() {
     '</div>';
 }
 
-/* ---------- PROFIL ALMASHTIRISH EKRANI ---------- */
+function renderPersonalProfileCard() {
+  const prof = activeProfileData();
+  if (!prof) return '';
+  const rm = ROLE_META[state.role];
+  const board = state.serverLeaderboard || buildLeaderboard(state.submissions, state.meyorlar, state.customItems);
+  const meRow = board.find(function (r) {
+    return (prof.phone && r.key === prof.phone) || r.name.toLowerCase() === (prof.firstName + ' ' + prof.lastName).trim().toLowerCase();
+  });
+  return '' +
+    '<div class="card-3d" style="margin-bottom:18px;">' +
+      '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:16px;">' +
+        avatarHtml(prof, false) +
+        '<div style="flex:1;min-width:200px;">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+            '<h2 style="margin:0;font-size:20px;font-weight:800;">' + escapeHtml(prof.firstName + ' ' + prof.lastName) + '</h2>' +
+            '<span class="role-pill ' + rm.badgeClass + '">' + rm.icon.replace('<svg ', '<svg aria-hidden="true" ') + escapeHtml(rm.label) + '</span>' +
+            (meRow ? '<span class="coin-pill">' + ICONS.coin + meRow.coins + ' Coin · #' + meRow.rank + '-oʻrin</span>' : '') +
+          '</div>' +
+          '<p class="muted" style="margin:0 0 8px;">' + escapeHtml(prof.bio || 'Shaxsiy profilingizga rasm va maʼlumotlaringizni kiriting.') + '</p>' +
+          '<label class="btn btn-soft" style="display:inline-flex;min-height:38px;font-size:12px;cursor:pointer;">Rasm yuklash<input id="prof-avatar-file" type="file" accept="image/*" class="hidden"></label>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">' +
+        '<div class="field"><label for="p-fname">Ism</label><div class="input-box"><input id="p-fname" type="text" value="' + escapeHtml(prof.firstName || '') + '"></div></div>' +
+        '<div class="field"><label for="p-lname">Familiya</label><div class="input-box"><input id="p-lname" type="text" value="' + escapeHtml(prof.lastName || '') + '"></div></div>' +
+        '<div class="field"><label for="p-pos">Lavozim</label><div class="input-box"><input id="p-pos" type="text" value="' + escapeHtml(prof.position || '') + '" placeholder="Masalan: Filial menejeri"></div></div>' +
+        '<div class="field"><label for="p-korxona">Korxona</label><div class="input-box"><input id="p-korxona" type="text" value="' + escapeHtml(prof.korxona || '') + '" placeholder="Korxona nomi"></div></div>' +
+        '<div class="field"><label for="p-filial">Filial</label><div class="input-box"><input id="p-filial" type="text" value="' + escapeHtml(prof.filial || '') + '" placeholder="Filial nomi"></div></div>' +
+        '<div class="field"><label for="p-bio">Shior / maqsad</label><div class="input-box"><input id="p-bio" type="text" value="' + escapeHtml(prof.bio || '') + '" placeholder="Bu oydagi maqsadingiz"></div></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">' +
+        '<button type="button" class="btn btn-primary" data-action="save-personal-profile">' + ICONS.save + ' Profilni saqlash</button>' +
+        (state.role !== 'boss' ? '<button type="button" class="btn btn-soft" data-action="logout-user">Chiqish</button>' : '') +
+      '</div>' +
+    '</div>';
+}
+
+/* ---------- COIN & REYTING (1-, 2-, 3-O'RINLAR + HALOL RAG'BAT) ---------- */
+function viewCoins() {
+  const board = state.serverLeaderboard || buildLeaderboard(state.submissions, state.meyorlar, state.customItems);
+  const top3 = board.slice(0, 3);
+  const medals = ['🥇 1-oʻrin', '🥈 2-oʻrin', '🥉 3-oʻrin'];
+  const hasServer = !!(effectiveUserSecrets().proxyUrl);
+  return '' +
+    '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">' +
+      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Registon Coin va Reyting</h1><p class="muted" style="margin:4px 0 0;">Halol mehnat ballari: byudjet topshirish (+20), Yashil marja (+50), Tasdiqlash (+30), AI analiz (+10).</p></div>' +
+      (hasServer ? '<button type="button" class="btn btn-soft" data-action="refresh-leaderboard">Reytingni yangilash</button>' : '') +
+    '</div>' +
+    (top3.length
+      ? '<div class="podium-grid">' + top3.map(function (r, idx) {
+          return '<div class="podium-card r' + (idx + 1) + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+              '<strong>' + medals[idx] + '</strong>' +
+              '<span class="coin-pill">' + ICONS.coin + r.coins + '</span>' +
+            '</div>' +
+            '<div style="font-size:17px;font-weight:800;">' + escapeHtml(r.name) + '</div>' +
+            '<div class="muted" style="margin-top:2px;">' + escapeHtml((r.korxona ? r.korxona + ' · ' : '') + r.filial) + '</div>' +
+            '<div class="muted" style="margin-top:8px;font-size:12px;">Topshirdi: <b>' + r.count + '</b> · Tasdiq: <b>' + r.approvedCount + '</b> · Marja: <b>' + r.avgMargin + '%</b></div>' +
+          '</div>';
+        }).join('') + '</div>'
+      : '<div class="card-3d" style="margin-bottom:18px;"><p class="muted" style="margin:0;">Hali reytingda ballar yoʻq. Birinchi byudjetni yuborishingiz bilan 1-, 2-, 3-oʻrinlar shakllanadi!</p></div>') +
+    '<div class="two-col">' +
+      '<div class="card-3d">' +
+        '<h2 class="section-title">Umumiy reyting jadvali</h2>' +
+        (board.length
+          ? board.map(function (r) {
+              return '<div class="archive-item" style="padding:10px 14px;">' +
+                '<div><strong>#' + r.rank + ' · ' + escapeHtml(r.name) + '</strong> <span class="muted">(' + escapeHtml(r.filial) + ')</span></div>' +
+                '<span class="coin-pill">' + ICONS.coin + r.coins + ' Coin</span>' +
+              '</div>';
+            }).join('')
+          : '<p class="muted" style="margin:0;">Jadval boʻsh</p>') +
+      '</div>' +
+      '<div class="card-3d">' +
+        '<h2 class="section-title">Halol mukofot va ragʻbatlar</h2>' +
+        '<ul class="alert-list">' + (state.coinRewards || []).map(function (rw) {
+          return '<li>' + escapeHtml(rw) + '</li>';
+        }).join('') + '</ul>' +
+      '</div>' +
+    '</div>';
+}
+
+/* ---------- PROFIL ALMASHTIRISH VA SHAXSIY PROFIL EKRANI ---------- */
 function viewProfiles() {
   const isBoss = state.role === 'boss';
   const isAdmin = state.role === 'admin';
   const isUser = state.role === 'user';
+  const personalCard = renderPersonalProfileCard();
   if (state.lockedUrlUser) {
     return '' +
-      '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Oddiy foydalanuvchi profili</h1>' +
-      '<p class="muted" style="margin:0 0 18px;">Siz xodim havolasi (?role=user) orqali kirgansiz. Admin va Boss kabinetlari yopiq.</p>' +
-      '<div class="card-3d"><button type="button" class="btn btn-primary" data-nav="forma">Byudjet tuzishga qaytish</button></div>';
+      '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Mening shaxsiy profilim</h1>' +
+      '<p class="muted" style="margin:0 0 18px;">Xodim havolasi (?role=user) orqali kirgansiz. Admin va Boss boʻlimlari yopiq.</p>' +
+      personalCard +
+      '<div class="card-3d" style="display:flex;gap:10px;flex-wrap:wrap;">' +
+        '<button type="button" class="btn btn-primary" data-nav="forma">Byudjet tuzishga qaytish</button>' +
+      '</div>';
+  }
+  if (state.lockedUrlAdmin) {
+    return '' +
+      '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Admin profili va kabineti</h1>' +
+      '<p class="muted" style="margin:0 0 18px;">Siz Admin havolasi (?role=admin) orqali kirgansiz. Bot Token va tizim sozlamalari faqat Boss’da.</p>' +
+      personalCard +
+      '<div class="card-3d" style="display:flex;gap:10px;flex-wrap:wrap;">' +
+        '<button type="button" class="btn btn-primary" data-nav="inbox">Kelgan hisobotlarga oʻtish</button>' +
+      '</div>';
   }
   return '' +
-    '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Kabinet va profillar (3 ta)</h1>' +
+    '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Kabinet va shaxsiy profil</h1>' +
     '<p class="muted" style="margin:0 0 20px;">Oddiy foydalanuvchilarga berish uchun maxsus link mavjud — ularga Admin va Boss narsalari koʻrinmaydi.</p>' +
+    personalCard +
     '<div class="card-3d" style="margin-bottom:18px;">' +
       '<h2 class="section-title">Oddiy foydalanuvchilar uchun kirish linki</h2>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
@@ -419,21 +608,18 @@ function viewProfiles() {
     '</div>' +
     '<div class="grid-kpi" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr));">' +
       '<div class="card-3d">' +
-        '<div class="kpi-icon">' + ICONS.users + '</div>' +
-        '<h2 class="section-title" style="margin-bottom:6px;">1. Oddiy foydalanuvchi</h2>' +
-        '<p class="muted" style="margin:0 0 14px;">Telefon/parol + OTP bilan kiradi, byudjet toʻldirib PDF oladi.</p>' +
+        '<div style="margin-bottom:10px;"><span class="role-pill role-pill-user">' + ICONS.users + ' 1. Xodim</span></div>' +
+        '<p class="muted" style="margin:0 0 14px;">Telefon/parol + OTP bilan kiradi, byudjet toʻldirib PDF va Coin oladi.</p>' +
         '<button type="button" class="btn ' + (isUser ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="user">' + (isUser ? 'Hozir shu profildasiz' : 'Kirish / Ochish') + '</button>' +
       '</div>' +
       '<div class="card-3d">' +
-        '<div class="kpi-icon">' + ICONS.bot + '</div>' +
-        '<h2 class="section-title" style="margin-bottom:6px;">2. Admin kabineti</h2>' +
-        '<p class="muted" style="margin:0 0 14px;">Kelgan hisobotlarni koʻradi, AI analiz qiladi va Excel/PDF oladi. Bot Token koʻrinmaydi.</p>' +
+        '<div style="margin-bottom:10px;"><span class="role-pill role-pill-admin">' + ICONS.shield + ' 2. Admin</span></div>' +
+        '<p class="muted" style="margin:0 0 14px;">Kelgan hisobotlarni tasdiqlaydi/qaytaradi, izoh yozadi va analiz qiladi. Bot Token koʻrinmaydi.</p>' +
         '<button type="button" class="btn ' + (isAdmin ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="admin">' + (isAdmin ? 'Hozir shu profildasiz' : 'Admin profiliga kirish') + '</button>' +
       '</div>' +
       '<div class="card-3d">' +
-        '<div class="kpi-icon">' + ICONS.crown + '</div>' +
-        '<h2 class="section-title" style="margin-bottom:6px;">3. Boss kabineti</h2>' +
-        '<p class="muted" style="margin:0 0 14px;">Hamma ishlar, arxivlar, meʼyorlar va foydalanuvchilar koʻrinadi.</p>' +
+        '<div style="margin-bottom:10px;"><span class="role-pill role-pill-boss">' + ICONS.crown + ' 3. Boss</span></div>' +
+        '<p class="muted" style="margin:0 0 14px;">Hamma ishlar, arxivlar, meʼyorlar, Bot Token va Coin mukofotlari koʻrinadi.</p>' +
         '<button type="button" class="btn ' + (isBoss ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="boss">' + (isBoss ? 'Hozir shu profildasiz' : 'Boss profiliga kirish') + '</button>' +
       '</div>' +
     '</div>';
@@ -766,51 +952,121 @@ function renderAiReportCard(rep) {
     '</div>';
 }
 
+function getAiTargetRec() {
+  if (state.aiSubIdx >= 0 && state.submissions[state.aiSubIdx]) {
+    const rec = state.submissions[state.aiSubIdx];
+    return { javob: rec.javob, lid: rec.lid };
+  }
+  return { javob: curJavob(), lid: curLid() };
+}
+
+function calcWhatIfMetrics(j, n) {
+  const w = state.whatIf || { dStudents: 0, dPrice: 0, dCostPct: 0 };
+  const newOq = Math.max(0, n.oquvchilar + Number(w.dStudents || 0));
+  const newTolov = Math.max(0, n.tolov + Number(w.dPrice || 0));
+  const newRev = newOq * newTolov;
+  const newCost = Math.round(n.jami * (1 - Number(w.dCostPct || 0) / 100));
+  const newProfit = newRev - newCost;
+  const newMargin = newRev > 0 ? (newProfit / newRev * 100) : null;
+  const diffProfit = newProfit - n.foyda;
+  const be = newTolov > 0 ? Math.ceil(newCost / newTolov) : 0;
+  return { newOq: newOq, newTolov: newTolov, newRev: newRev, newCost: newCost, newProfit: newProfit, newMargin: newMargin, diffProfit: diffProfit, breakEven: be };
+}
+
+function renderWhatIfHtml(n) {
+  const w = state.whatIf || { dStudents: 0, dPrice: 0, dCostPct: 0 };
+  const sim = calcWhatIfMetrics(curJavob(), n);
+  return '' +
+    '<div class="card-3d" style="margin-top:18px;">' +
+      '<h2 class="section-title">«Nima boʻlsa-chi?» — Jonli 3D Ssenariy Simulyatori</h2>' +
+      '<p class="muted" style="margin:0 0 14px;">Slayderlarni surib, oʻquvchi soni, chek yoki xarajat oʻzgarsa sof foyda va marja qanday oʻzgarishini darhol koʻring (saqlangan byudjetga taʼsir qilmaydi).</p>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:16px;">' +
+        '<div><label style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;"><span>Oʻquvchilar oʻzgarishi</span><strong id="wi-st-lbl">' + (w.dStudents >= 0 ? '+' : '') + w.dStudents + ' nafar</strong></label><input id="wi-students" type="range" min="-30" max="100" step="5" value="' + w.dStudents + '" style="width:100%;accent-color:var(--orange);"></div>' +
+        '<div><label style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;"><span>Oʻrtacha chek</span><strong id="wi-pr-lbl">' + (w.dPrice >= 0 ? '+' : '') + formatSon(w.dPrice) + ' soʻm</strong></label><input id="wi-price" type="range" min="-100000" max="200000" step="25000" value="' + w.dPrice + '" style="width:100%;accent-color:var(--orange);"></div>' +
+        '<div><label style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;"><span>Xarajatni tejash</span><strong id="wi-co-lbl">-' + w.dCostPct + '%</strong></label><input id="wi-cost" type="range" min="0" max="30" step="2" value="' + w.dCostPct + '" style="width:100%;accent-color:var(--orange);"></div>' +
+      '</div>' +
+      '<div id="wi-summary" class="grid-kpi" style="margin-bottom:0;">' +
+        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Yangi tushum</div><div class="kpi-val" style="font-size:18px;">' + formatMlnSom(sim.newRev) + '</div><div class="kpi-sub">' + sim.newOq + ' nafar × ' + formatSon(sim.newTolov) + '</div></div>' +
+        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Yangi sof foyda</div><div class="kpi-val" style="font-size:18px;">' + formatMlnSom(sim.newProfit) + '</div><div class="kpi-sub">Farq: ' + (sim.diffProfit >= 0 ? '+' : '') + formatMlnSom(sim.diffProfit) + '</div></div>' +
+        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Yangi marja & Break-even</div><div class="kpi-val" style="font-size:18px;">' + (sim.newMargin !== null ? sim.newMargin.toFixed(1) + '%' : '—') + '</div><div class="kpi-sub">Zararsizlik: ' + sim.breakEven + ' oʻquvchi</div></div>' +
+      '</div>' +
+    '</div>';
+}
+
 function viewAI() {
-  const j = curJavob();
-  const l = curLid();
+  const target = getAiTargetRec();
+  const j = target.javob;
+  const l = target.lid;
   const n = hisobla(j, state.meyorlar, state.customItems);
   const rep = state.aiReport || RegistonAI.localDeepAnalysis(n, j, l);
+  const subPicker = (state.role === 'admin' || state.role === 'boss') && state.submissions.length
+    ? '<div class="field" style="margin-bottom:14px;"><label for="ai-sub-pick">Qaysi filial hisobotini analiz qilamiz?</label><div class="input-box"><select id="ai-sub-pick">' +
+        (state.role === 'boss' ? '<option value="-1"' + (state.aiSubIdx < 0 ? ' selected' : '') + '>Joriy byudjetim (' + escapeHtml(curLid().filial || 'Filial') + ')</option>' : '') +
+        state.submissions.map(function (rec, idx) {
+          return '<option value="' + idx + '"' + (state.aiSubIdx === idx ? ' selected' : '') + '>' + escapeHtml((rec.lid.korxona ? rec.lid.korxona + ' · ' : '') + rec.lid.filial + ' — ' + oyNomi(rec.javob.oy) + ' (' + rec.lid.ism + ')') + '</option>';
+        }).join('') +
+      '</select></div></div>'
+    : '';
   return '' +
     '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">AI Moliyaviy Analiz va Maslahatchi</h1>' +
-    '<p class="muted" style="margin:0 0 18px;">Hamma foydalanuvchilar uchun ochiq: joriy byudjet raqamlarini chuqur tahlil qiladi va amaliy maslahat beradi.</p>' +
+    '<p class="muted" style="margin:0 0 18px;">P&L, Cash Flow (ДДС), Unit-ekonomika va «Nima boʻlsa-chi?» ssenariylari — barcha profillar uchun ochiq.</p>' +
     '<div class="card-3d" style="margin-bottom:18px;">' +
+      subPicker +
       '<div class="field"><label for="ai-q">AI Maslahatchiga savol bering</label><div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="ai-q" type="text" value="' + escapeHtml(state.aiQuestion) + '" placeholder="Masalan: Foydamni 25% ga chiqarish uchun nima qilay?" style="flex:1;min-width:200px;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:14px;"><button type="button" class="btn btn-primary" data-action="ask-ai">' + ICONS.spark + (state.aiLoading ? ' Tahlil qilinmoqda…' : ' Analiz qilish') + '</button></div></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
         '<button type="button" class="btn btn-soft" style="min-height:38px;font-size:12px;" data-ai-preset="Foydamni 25% ga chiqarish uchun nechta oʻquvchi kerak?">25% marja rejasi</button>' +
+        '<button type="button" class="btn btn-soft" style="min-height:38px;font-size:12px;" data-ai-preset="Kassaviy uzilish (Cash Flow) va rentabellik qanday?">Cash Flow va rentabellik</button>' +
         '<button type="button" class="btn btn-soft" style="min-height:38px;font-size:12px;" data-ai-preset="Eng katta 3 xarajatimni qanday qisqartirsam boʻladi?">Xarajat qisqartirish</button>' +
-        '<button type="button" class="btn btn-soft" style="min-height:38px;font-size:12px;" data-ai-preset="Oʻqituvchi ish haqi va guruh zichligi qanday?">Oʻqituvchi ulushi</button>' +
       '</div>' +
     '</div>' +
-    renderAiReportCard(rep);
+    renderAiReportCard(rep) +
+    renderWhatIfHtml(n);
 }
 
-/* ---------- 5. KELGAN HISOBOTLAR (ADMIN + BOSS) ---------- */
+/* ---------- 5. KELGAN HISOBOTLAR & TEKSHIRUV (ADMIN + BOSS) ---------- */
 function viewInbox() {
   const users = RegistonAuth.loadUsers();
   const hasWorker = !!(effectiveSecrets().proxyUrl);
+  let approvedCnt = 0, totalRev = 0, totalProf = 0, marginSum = 0, marginCnt = 0;
+  state.submissions.forEach(function (rec) {
+    if (rec.reviewStatus === 'approved') approvedCnt++;
+    const c = hisobla(rec.javob, state.meyorlar, state.customItems);
+    totalRev += c.tushum;
+    totalProf += c.foyda;
+    if (c.marja !== null) { marginSum += c.marja; marginCnt++; }
+  });
+  const avgMargin = marginCnt ? (marginSum / marginCnt).toFixed(1) + '%' : '—';
   return '' +
     '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">' +
-      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Kelgan byudjetlar va foydalanuvchilar</h1><p class="muted" style="margin:4px 0 0;">Roʻyxatdan oʻtganlar: ' + users.length + ' ta · Hisobotlar: ' + state.submissions.length + ' ta</p></div>' +
+      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Kelgan byudjetlar va tekshiruv</h1><p class="muted" style="margin:4px 0 0;">Roʻyxatdan oʻtganlar: ' + users.length + ' ta · Hisobotlar: ' + state.submissions.length + ' ta</p></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
         (hasWorker ? '<button type="button" class="btn btn-soft" data-action="sync-submissions">Serverdan yangilash</button>' : '') +
         '<button type="button" class="btn btn-excel" data-action="export-submissions-excel"' + (state.submissions.length ? '' : ' disabled') + '>' + ICONS.excel + ' Excelga yuklash</button>' +
       '</div>' +
     '</div>' +
+    (state.submissions.length ? '<div class="grid-kpi" style="margin-bottom:18px;">' +
+      '<div class="card-3d"><div class="kpi-lbl">Jami tushum (Filiallar)</div><div class="kpi-val">' + formatMlnSom(totalRev) + '</div><div class="kpi-sub">' + state.submissions.length + ' ta byudjet</div></div>' +
+      '<div class="card-3d"><div class="kpi-lbl">Jami sof foyda</div><div class="kpi-val">' + formatMlnSom(totalProf) + '</div><div class="kpi-sub">Oʻrtacha marja: ' + avgMargin + '</div></div>' +
+      '<div class="card-3d"><div class="kpi-lbl">Tasdiqlangan</div><div class="kpi-val">' + approvedCnt + ' / ' + state.submissions.length + '</div><div class="kpi-sub">Admin/Boss tekshiruvi</div></div>' +
+    '</div>' : '') +
     (state.submissions.length ? state.submissions.slice().reverse().map(function (rec, revIdx) {
       const idx = state.submissions.length - 1 - revIdx;
       const calc = hisobla(rec.javob, state.meyorlar, state.customItems);
       const st = STATUSLAR[calc.status];
-      const revBadge = rec.reviewStatus === 'approved' ? ' · Tasdiqlandi' : (rec.reviewStatus === 'revised' ? ' · Qaytarildi' : '');
-      return '<div class="archive-item">' +
-        '<div>' +
+      const revBadge = rec.reviewStatus === 'approved' ? ' · ✅ Tasdiqlandi' : (rec.reviewStatus === 'revised' ? ' · ♻️ Qaytarildi' : '');
+      return '<div class="archive-item" style="flex-wrap:wrap;gap:10px;">' +
+        '<div style="flex:1;min-width:220px;">' +
           '<strong>' + escapeHtml((rec.lid.korxona ? rec.lid.korxona + ' · ' : '') + rec.lid.filial) + ' — ' + escapeHtml(oyNomi(rec.javob.oy)) + '</strong> ' +
           '<span class="pill-status pill-' + calc.status + '">' + st.belgi + ' ' + st.nom + ' (' + formatFoiz(calc.marja) + ')' + escapeHtml(revBadge) + '</span>' +
-          '<div class="muted" style="margin-top:4px;">Masʼul: ' + escapeHtml(rec.lid.ism) + ' (' + escapeHtml(rec.lid.telKorinish || '') + ') · Foyda: ' + formatMlnSom(calc.foyda) + ' · ' + escapeHtml(rec.savedAt || '') + '</div>' +
+          '<div class="muted" style="margin-top:4px;">Masʼul: ' + escapeHtml(rec.lid.ism) + ' (' + escapeHtml(rec.lid.telKorinish || '') + ') · Tushum: ' + formatMlnSom(calc.tushum) + ' · Foyda: ' + formatMlnSom(calc.foyda) + ' · Break-even: ' + calc.zararsizlikOquvchi + '</div>' +
+          (rec.reviewNote ? '<div class="muted" style="margin-top:4px;color:var(--ink);">💬 Izoh (' + escapeHtml(rec.reviewedBy || 'Moliya') + '): ' + escapeHtml(rec.reviewNote) + '</div>' : '') +
         '</div>' +
-        '<div style="display:flex;gap:8px;">' +
-          '<button type="button" class="btn btn-soft" style="min-height:42px;padding:0 14px;" data-download-sub-pdf="' + idx + '">PDF</button>' +
-          '<button type="button" class="btn btn-excel" style="min-height:42px;padding:0 14px;" data-download-sub-xlsx="' + idx + '">Excel</button>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-soft" style="min-height:40px;padding:0 12px;" data-review-sub="approved:' + idx + '">✅ Tasdiqlash</button>' +
+          '<button type="button" class="btn btn-danger" style="min-height:40px;padding:0 12px;" data-review-sub="revised:' + idx + '">♻️ Qaytarish</button>' +
+          '<button type="button" class="btn btn-soft" style="min-height:40px;padding:0 12px;" data-ai-sub="' + idx + '">AI</button>' +
+          '<button type="button" class="btn btn-soft" style="min-height:40px;padding:0 12px;" data-download-sub-pdf="' + idx + '">PDF</button>' +
+          '<button type="button" class="btn btn-excel" style="min-height:40px;padding:0 12px;" data-download-sub-xlsx="' + idx + '">Excel</button>' +
         '</div>' +
       '</div>';
     }).join('') : '<div class="card-3d"><p class="muted" style="margin:0;">Hozircha kelgan hisobotlar yoʻq. Foydalanuvchi yuborganda shu roʻyxatga va Telegramingizga tushadi.</p></div>');
@@ -951,6 +1207,13 @@ function viewSettings() {
             '<button type="button" class="btn btn-soft" style="flex:1;min-width:140px;" data-action="save-meyor">Meʼyorlarni saqlash</button>' +
             (effectiveSecrets().proxyUrl ? '<button type="button" class="btn btn-primary" style="flex:1;min-width:160px;" data-action="sync-config-server">Hamma telefonlarga saqlash</button>' : '') +
           '</div>' +
+        '</div>' +
+        '<div class="card-3d">' +
+          '<h2 class="section-title" style="display:flex;align-items:center;gap:8px;">' + ICONS.coin + ' Coin mukofotlari (Top-3)</h2>' +
+          (state.coinRewards || []).map(function (rw, i) {
+            return '<div class="field"><label for="rw-' + i + '">' + (i + 1) + '-oʻrin ragʻbati</label><div class="input-box"><input id="rw-' + i + '" data-reward="' + i + '" type="text" value="' + escapeHtml(rw) + '"></div></div>';
+          }).join('') +
+          '<button type="button" class="btn btn-soft" style="width:100%;" data-action="save-rewards">Mukofotlarni saqlash</button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1168,19 +1431,62 @@ function bindEvents() {
   if (atg) atg.addEventListener('input', function () { state.authDraft.tgChatId = atg.value.trim(); });
   const aotp = document.getElementById('a-otp');
   if (aotp) aotp.addEventListener('input', function () { state.authDraft.otpCode = aotp.value.trim(); });
+  const asec = document.getElementById('a-role-sec');
+  if (asec) asec.addEventListener('input', function () { state.authDraft.roleSecret = asec.value; });
+
+  const aiSub = document.getElementById('ai-sub-pick');
+  if (aiSub) aiSub.addEventListener('change', function () { state.aiSubIdx = Number(aiSub.value); state.aiReport = null; render(); });
+
+  const wiS = document.getElementById('wi-students'), wiP = document.getElementById('wi-price'), wiC = document.getElementById('wi-cost');
+  if (wiS && wiP && wiC) {
+    const updateWi = function () {
+      state.whatIf = { dStudents: Number(wiS.value), dPrice: Number(wiP.value), dCostPct: Number(wiC.value) };
+      const stL = document.getElementById('wi-st-lbl'), prL = document.getElementById('wi-pr-lbl'), coL = document.getElementById('wi-co-lbl'), sumEl = document.getElementById('wi-summary');
+      if (stL) stL.textContent = (state.whatIf.dStudents >= 0 ? '+' : '') + state.whatIf.dStudents + ' nafar';
+      if (prL) prL.textContent = (state.whatIf.dPrice >= 0 ? '+' : '') + formatSon(state.whatIf.dPrice) + ' soʻm';
+      if (coL) coL.textContent = '-' + state.whatIf.dCostPct + '%';
+      const tgt = getAiTargetRec();
+      const baseN = hisobla(tgt.javob, state.meyorlar, state.customItems);
+      const sim = calcWhatIfMetrics(tgt.javob, baseN);
+      if (sumEl) {
+        sumEl.innerHTML =
+          '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Yangi tushum</div><div class="kpi-val" style="font-size:18px;">' + formatMlnSom(sim.newRev) + '</div><div class="kpi-sub">' + sim.newOq + ' nafar × ' + formatSon(sim.newTolov) + '</div></div>' +
+          '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Yangi sof foyda</div><div class="kpi-val" style="font-size:18px;">' + formatMlnSom(sim.newProfit) + '</div><div class="kpi-sub">Farq: ' + (sim.diffProfit >= 0 ? '+' : '') + formatMlnSom(sim.diffProfit) + '</div></div>' +
+          '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Yangi marja & Break-even</div><div class="kpi-val" style="font-size:18px;">' + (sim.newMargin !== null ? sim.newMargin.toFixed(1) + '%' : '—') + '</div><div class="kpi-sub">Zararsizlik: ' + sim.breakEven + ' oʻquvchi</div></div>';
+      }
+    };
+    [wiS, wiP, wiC].forEach(function (el) { el.addEventListener('input', updateWi); });
+  }
 
   document.querySelectorAll('[data-switch-role]').forEach(function (el) {
-    el.addEventListener('click', function () {
+    el.addEventListener('click', async function () {
       const target = el.getAttribute('data-switch-role');
       if (target === state.role) return;
       if (target === 'user') {
         state.role = 'user';
+        clearNonBossSecrets();
         const sess = RegistonAuth.getSession();
         state.view = (sess && sess.role === 'user') ? 'forma' : 'auth';
         state.unlocked = true;
         saveState();
         render();
         toast('Oddiy foydalanuvchi kabineti ochildi');
+      } else if (target === 'admin') {
+        state.role = 'admin';
+        clearNonBossSecrets();
+        const sess = RegistonAuth.getSession();
+        if (RegistonSecurity.hasPin('admin')) {
+          state.pendingRoleUnlock = 'admin';
+          state.unlocked = false;
+          state.pinBuffer = '';
+          render();
+        } else {
+          state.unlocked = true;
+          state.view = (sess && sess.role === 'admin') ? 'inbox' : 'auth';
+          saveState();
+          render();
+          toast('Admin kabineti ochildi');
+        }
       } else if (RegistonSecurity.hasPin(target)) {
         state.pendingRoleUnlock = target;
         state.unlocked = false;
@@ -1189,12 +1495,56 @@ function bindEvents() {
         render();
       } else {
         state.role = target;
-        state.view = target === 'admin' ? 'inbox' : 'home';
+        state.secrets = await RegistonSecurity.loadSecrets(null) || state.secrets;
+        state.view = 'home';
         state.unlocked = true;
         saveState();
         render();
-        toast(ROLE_META[target].label + ' kabineti ochildi');
+        toast('Boss kabineti ochildi');
       }
+    });
+  });
+
+  document.querySelectorAll('[data-review-sub]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const parts = btn.getAttribute('data-review-sub').split(':');
+      const status = parts[0] === 'approved' ? 'approved' : 'revised';
+      const idx = Number(parts[1]);
+      const rec = state.submissions[idx];
+      if (!rec) return;
+      const note = prompt(status === 'approved' ? 'Tasdiqlash izohi (ixtiyoriy):' : 'Qaytarish sababini yozing:');
+      if (note === null) return;
+      const sess = RegistonAuth.getSession();
+      const reviewer = sess ? (sess.firstName + ' ' + sess.lastName).trim() : (state.role === 'boss' ? 'Boss' : 'Admin');
+      rec.reviewStatus = status;
+      rec.reviewNote = note.trim();
+      rec.reviewedBy = reviewer;
+      saveState();
+      const sec = effectiveSecrets();
+      if (sec.proxyUrl && rec.lid && rec.lid.kod) {
+        let roleSec = state.sessionRoleSecret;
+        if (!roleSec) {
+          roleSec = prompt('Serverga yozish uchun Admin/Boss parolini kiriting:') || '';
+          if (roleSec) state.sessionRoleSecret = roleSec;
+        }
+        if (roleSec) {
+          const rr = await RegistonTelegram.reviewSubmission(sec, roleSec, {
+            kod: rec.lid.kod, status: status, note: rec.reviewNote, reviewer: reviewer
+          });
+          toast(rr.ok ? ('Serverda yangilandi: ' + status) : ('Lokal saqlandi (' + (rr.sabab || '') + ')'));
+        }
+      } else {
+        toast(status === 'approved' ? 'Tasdiqlandi!' : 'Qayta koʻrishga qaytarildi!');
+      }
+      render();
+    });
+  });
+  document.querySelectorAll('[data-ai-sub]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.aiSubIdx = Number(btn.getAttribute('data-ai-sub'));
+      state.aiReport = null;
+      state.view = 'ai';
+      render();
     });
   });
 
@@ -1323,12 +1673,18 @@ function bindEvents() {
       if (act === 'send-otp') {
         const err = document.getElementById('auth-err');
         const d = state.authDraft;
+        const authRole = state.role === 'admin' ? 'admin' : 'user';
         if (d.firstName.trim().length < 2 || d.lastName.trim().length < 2) { err.textContent = 'Ism va familiyangizni kiriting.'; err.classList.remove('hidden'); return; }
         if (d.phone.length !== 9) { err.textContent = 'Telefon raqamni 9 xona kiriting.'; err.classList.remove('hidden'); return; }
         if (d.password.length < 4) { err.textContent = 'Kamida 4 belgili parol kiriting.'; err.classList.remove('hidden'); return; }
+        if (authRole === 'admin') {
+          const v = await RegistonTelegram.verifyRoleAuth(effectiveSecrets(), 'admin', d.roleSecret || '');
+          if (!v.ok) { err.textContent = v.sabab || 'Admin ruxsat kodi notoʻgʻri.'; err.classList.remove('hidden'); return; }
+          if (d.roleSecret) state.sessionRoleSecret = d.roleSecret;
+        }
         err.classList.add('hidden');
         const targetSec = effectiveUserSecrets();
-        const r = await RegistonAuth.sendOtp({ firstName: d.firstName, lastName: d.lastName, phone: d.phone, tgChatId: d.tgChatId, role: 'user' }, targetSec);
+        const r = await RegistonAuth.sendOtp({ firstName: d.firstName, lastName: d.lastName, phone: d.phone, tgChatId: d.tgChatId, role: authRole }, targetSec);
         if (r.ok) {
           state.otpSent = true;
           state.otpStatus = r.message;
@@ -1341,17 +1697,22 @@ function bindEvents() {
       } else if (act === 'verify-register') {
         const err = document.getElementById('auth-err');
         const d = state.authDraft;
+        const authRole = state.role === 'admin' ? 'admin' : 'user';
         const targetSec = effectiveUserSecrets();
         const chk = await RegistonAuth.verifyOtp(d.otpCode, targetSec);
         if (!chk.ok) { err.textContent = chk.sabab; err.classList.remove('hidden'); return; }
         try {
           const u = await RegistonAuth.registerUser({
-            firstName: d.firstName, lastName: d.lastName, phone: d.phone, password: d.password, tgChatId: d.tgChatId, role: 'user'
+            firstName: d.firstName, lastName: d.lastName, phone: d.phone, password: d.password, tgChatId: d.tgChatId, role: authRole
           });
-          state.userLid.ism = (u.firstName + ' ' + u.lastName).trim();
-          state.userLid.tel = u.phone;
+          if (authRole === 'user') {
+            state.userLid.ism = (u.firstName + ' ' + u.lastName).trim();
+            state.userLid.tel = u.phone;
+            state.view = 'forma';
+          } else {
+            state.view = 'inbox';
+          }
           state.otpSent = false;
-          state.view = 'forma';
           saveState();
           render();
           toast('Xush kelibsiz, ' + u.firstName + '!');
@@ -1362,16 +1723,27 @@ function bindEvents() {
       } else if (act === 'login-user') {
         const err = document.getElementById('auth-err');
         const d = state.authDraft;
-        const r = await RegistonAuth.loginWithPassword(d.phone, d.password, 'user');
+        const authRole = state.role === 'admin' ? 'admin' : 'user';
+        if (authRole === 'admin' && d.roleSecret) {
+          const v = await RegistonTelegram.verifyRoleAuth(effectiveSecrets(), 'admin', d.roleSecret);
+          if (!v.ok) { err.textContent = v.sabab || 'Admin ruxsat kodi notoʻgʻri.'; err.classList.remove('hidden'); return; }
+          state.sessionRoleSecret = d.roleSecret;
+        }
+        const r = await RegistonAuth.loginWithPassword(d.phone, d.password, authRole);
         if (!r.ok) { err.textContent = r.sabab; err.classList.remove('hidden'); return; }
-        state.userLid.ism = (r.user.firstName + ' ' + r.user.lastName).trim();
-        state.userLid.tel = r.user.phone;
-        state.view = 'forma';
+        if (authRole === 'user') {
+          state.userLid.ism = (r.user.firstName + ' ' + r.user.lastName).trim();
+          state.userLid.tel = r.user.phone;
+          state.view = 'forma';
+        } else {
+          state.view = 'inbox';
+        }
         saveState();
         render();
         toast('Xush kelibsiz, ' + r.user.firstName + '!');
       } else if (act === 'logout-user') {
         RegistonAuth.logout();
+        state.sessionRoleSecret = '';
         state.view = 'auth';
         state.otpSent = false;
         render();
@@ -1449,14 +1821,62 @@ function bindEvents() {
       } else if (act === 'run-ai' || act === 'ask-ai') {
         state.aiLoading = true;
         render();
-        const calc = hisobla(j, state.meyorlar, state.customItems);
+        const tgt = getAiTargetRec();
+        if (tgt.javob) tgt.javob.usedAi = true;
+        const calc = hisobla(tgt.javob, state.meyorlar, state.customItems);
         const sec = effectiveSecrets();
-        state.aiReport = await RegistonAI.analyze(calc, j, l, sec, act === 'ask-ai' ? state.aiQuestion : '');
+        state.aiReport = await RegistonAI.analyze(calc, tgt.javob, tgt.lid, sec, act === 'ask-ai' ? state.aiQuestion : '');
         state.aiLoading = false;
+        saveState();
+        if (act === 'run-ai') state.view = 'ai';
         render();
-        toast('AI tahlil tayyor!');
+        toast('AI tahlil tayyor! (+10 Coin faollik)');
+      } else if (act === 'refresh-leaderboard') {
+        const r = await RegistonTelegram.fetchLeaderboard(effectiveUserSecrets());
+        if (r.ok && Array.isArray(r.data && r.data.leaderboard)) {
+          state.serverLeaderboard = r.data.leaderboard;
+          render();
+          toast('Reyting serverdan yangilandi!');
+        } else {
+          toast('Lokal reyting koʻrsatilmoqda');
+        }
+      } else if (act === 'save-personal-profile') {
+        const pfn = document.getElementById('p-fname'), pln = document.getElementById('p-lname');
+        const pps = document.getElementById('p-pos'), pk = document.getElementById('p-korxona');
+        const pf = document.getElementById('p-filial'), pb = document.getElementById('p-bio');
+        const upd = {
+          firstName: pfn ? pfn.value : '',
+          lastName: pln ? pln.value : '',
+          position: pps ? pps.value : '',
+          korxona: pk ? pk.value : '',
+          filial: pf ? pf.value : '',
+          bio: pb ? pb.value : ''
+        };
+        if (state.role === 'boss') {
+          RegistonAuth.saveBossProfile(upd);
+          if (upd.korxona) state.lid.korxona = upd.korxona;
+          if (upd.filial) state.lid.filial = upd.filial;
+          if (upd.firstName || upd.lastName) state.lid.ism = (upd.firstName + ' ' + upd.lastName).trim();
+        } else {
+          RegistonAuth.updateProfile(upd);
+          if (state.role === 'user') {
+            if (upd.firstName || upd.lastName) state.userLid.ism = (upd.firstName + ' ' + upd.lastName).trim();
+            if (upd.korxona) state.userLid.korxona = upd.korxona;
+            if (upd.filial) state.userLid.filial = upd.filial;
+          }
+        }
+        saveState();
+        render();
+        toast('Shaxsiy profil saqlandi!');
+      } else if (act === 'save-rewards') {
+        document.querySelectorAll('[data-reward]').forEach(function (inp) {
+          state.coinRewards[Number(inp.getAttribute('data-reward'))] = inp.value.trim();
+        });
+        saveState();
+        toast('Coin mukofotlari saqlandi!');
       } else if (act === 'sync-submissions') {
-        const roleSec = prompt('Server Admin/Boss parolini kiriting:') || '';
+        const roleSec = state.sessionRoleSecret || prompt('Server Admin/Boss parolini kiriting:') || '';
+        if (roleSec) state.sessionRoleSecret = roleSec;
         const r = await RegistonTelegram.fetchSubmissions(effectiveSecrets(), roleSec);
         if (r.ok && r.data && Array.isArray(r.data.submissions)) {
           state.submissions = r.data.submissions;
@@ -1586,7 +2006,8 @@ function bindEvents() {
           meyorlar: state.meyorlar,
           customItems: state.customItems,
           customQuestions: state.customQuestions,
-          branches: state.branches
+          branches: state.branches,
+          coinRewards: state.coinRewards
         });
         toast(r.ok ? 'Hamma telefonlarga saqlandi!' : ('Xato: ' + r.sabab));
       } else if (act === 'setup-webhook') {
@@ -1619,6 +2040,21 @@ function bindEvents() {
       toast('Savol oʻchirildi');
     });
   });
+
+  const avFile = document.getElementById('prof-avatar-file');
+  if (avFile) {
+    avFile.addEventListener('change', async function () {
+      const f = avFile.files && avFile.files[0];
+      if (!f) return;
+      try {
+        const dataUrl = await compressAvatarFile(f);
+        if (state.role === 'boss') RegistonAuth.saveBossProfile({ avatar: dataUrl });
+        else RegistonAuth.updateProfile({ avatar: dataUrl });
+        render();
+        toast('Profil rasmi yangilandi!');
+      } catch (e) { toast(e.message); }
+    });
+  }
 }
 
 /* ---------- INIT ---------- */
@@ -1630,8 +2066,11 @@ document.addEventListener('DOMContentLoaded', async function () {
   if ((state.role === 'boss' || state.role === 'admin') && RegistonSecurity.hasPin(state.role)) {
     state.unlocked = false;
     state.pendingRoleUnlock = state.role;
-  } else {
+  } else if (state.role === 'boss') {
     state.secrets = await RegistonSecurity.loadSecrets(null) || state.secrets;
+    state.unlocked = true;
+  } else {
+    clearNonBossSecrets();
     state.unlocked = true;
   }
 
@@ -1654,6 +2093,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (Array.isArray(r.config.customItems)) state.customItems = r.config.customItems;
         if (Array.isArray(r.config.customQuestions)) state.customQuestions = r.config.customQuestions;
         if (Array.isArray(r.config.branches) && r.config.branches.length) state.branches = r.config.branches;
+        if (Array.isArray(r.config.coinRewards) && r.config.coinRewards.length) state.coinRewards = r.config.coinRewards;
         state.configUpdatedAt = r.config.updatedAt;
         saveState();
         render();

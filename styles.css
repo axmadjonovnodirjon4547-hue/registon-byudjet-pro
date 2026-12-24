@@ -1036,6 +1036,31 @@ body {
 .err-text { color: var(--red); font-size: 13px; font-weight: 700; margin-top: 8px; }
 .hidden { display: none !important; }
 
+/* Role Badges, Personal Avatar & 3D Coin Podium */
+.role-pill { display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase; }
+.role-pill svg { width:14px;height:14px; }
+.role-pill-boss { background:linear-gradient(135deg,#F59E0B,#E84E10);color:#fff;box-shadow:0 4px 12px rgba(232,78,16,0.28); }
+.role-pill-admin { background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,0.24); }
+.role-pill-user { background:linear-gradient(135deg,#10B981,#047857);color:#fff;box-shadow:0 4px 12px rgba(16,185,129,0.24); }
+
+.avatar-ring {
+  width: 78px; height: 78px; border-radius: 999px;
+  background: linear-gradient(145deg,#E84E10,#C03901);
+  color:#fff; display:inline-flex; align-items:center; justify-content:center;
+  font-size:24px; font-weight:800; overflow:hidden; flex-shrink:0;
+  border: 3px solid #fff; box-shadow: 0 10px 24px rgba(232,78,16,0.25);
+}
+.avatar-mini { width:34px; height:34px; font-size:13px; border-width:2px; box-shadow:none; }
+.avatar-img { width:100%; height:100%; object-fit:cover; display:block; }
+
+.podium-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:18px; }
+.podium-card { position:relative; padding:18px; border-radius:20px; border:1.5px solid var(--border); background:var(--surface); box-shadow:0 12px 26px rgba(29,29,27,0.08); }
+.podium-card.r1 { border-color:#F59E0B; background:linear-gradient(160deg,#FFFBEB,#FFFFFF); }
+.podium-card.r2 { border-color:#94A3B8; background:linear-gradient(160deg,#F8FAFC,#FFFFFF); }
+.podium-card.r3 { border-color:#D97706; background:linear-gradient(160deg,#FFF7ED,#FFFFFF); }
+.coin-pill { display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#FEF3C7;color:#92400E;font-weight:800;font-size:13px; }
+.coin-pill svg { width:15px;height:15px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

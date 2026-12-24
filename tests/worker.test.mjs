@@ -161,4 +161,38 @@ const rHook = await worker.fetch(new Request('https://w.dev/setup-webhook', {
 }), env);
 assert.equal((await rHook.json()).webhookUrl, 'https://w.dev/api/webhook');
 
-console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (16 assertions)!');
+// 8. Boss vs Admin role boundaries (/setup-webhook & /save-config reject ADMIN_PASSWORD; /review-submission accepts ADMIN_PASSWORD)
+const envWithAdmin = { ...env, ADMIN_PASSWORD: 'ADMIN_PASS_55' };
+const rAdminHookDenied = await worker.fetch(new Request('https://w.dev/setup-webhook', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'ADMIN_PASS_55' }
+}), envWithAdmin);
+assert.equal(rAdminHookDenied.status, 403, 'Admin webhookni oʻzgartira olmasligi kerak');
+
+const rAdminAuthOk = await worker.fetch(new Request('https://w.dev/verify-role-auth', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'ADMIN_PASS_55', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ role: 'admin' })
+}), envWithAdmin);
+assert.equal(rAdminAuthOk.status, 200);
+
+const rAdminReview = await worker.fetch(new Request('https://w.dev/review-submission', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'ADMIN_PASS_55', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ kod: 'BUD-2701-8888', status: 'revised', note: 'Arendani tekshiring', reviewer: 'Moliya Admin' })
+}), envWithAdmin);
+const dRev = await rAdminReview.json();
+assert.equal(dRev.ok, true);
+assert.equal(dRev.submission.reviewStatus, 'revised');
+assert.equal(dRev.submission.reviewNote, 'Arendani tekshiring');
+
+const rLb = await worker.fetch(new Request('https://w.dev/leaderboard', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77' }
+}), envWithAdmin);
+const dLb = await rLb.json();
+assert.equal(dLb.ok, true);
+assert.equal(dLb.leaderboard.length, 1);
+assert.ok(!('tel' in dLb.leaderboard[0]), 'Leaderboard telefon raqamni ochiq chiqarmasligi kerak');
+
+console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (22 assertions)!');;

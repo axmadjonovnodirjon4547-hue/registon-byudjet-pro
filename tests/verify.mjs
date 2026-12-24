@@ -47,6 +47,8 @@ assert.equal(resA.tushum, 150000000);
 assert.equal(resA.oshganlar.length, 0);
 assert.equal(resA.status, 'yashil');
 assert.ok(resA.marja >= 25);
+assert.ok(resA.zararsizlikOquvchi > 0 && resA.zararsizlikOquvchi < 300);
+assert.ok(resA.birOquvchiFoyda > 0);
 
 // 2. Ssenariy B — Qizil byudjet + ogohlantirishlar
 const scenarioB = {
@@ -93,6 +95,17 @@ const hash4 = await eng.hisobImzo(scenarioA, { korxona: "Boshqa Korxona", filial
 assert.equal(hash1, hash2);
 assert.notEqual(hash1, hash3);
 assert.notEqual(hash1, hash4);
+
+// 6. Coin & Leaderboard testi
+const board = eng.buildLeaderboard([
+  { lid: { ism: 'Ali', tel: '901112233', filial: 'F1' }, javob: scenarioA, reviewStatus: 'approved' },
+  { lid: { ism: 'Vali', tel: '904445566', filial: 'F2' }, javob: scenarioB, reviewStatus: '' }
+]);
+assert.equal(board.length, 2);
+assert.equal(board[0].name, 'Ali');
+assert.equal(board[0].rank, 1);
+assert.equal(board[0].coins, 100); // 20 + 50 (yashil) + 30 (tasdiq)
+assert.equal(board[1].coins, 20);  // 20 (qizil)
 
 console.log('✅ ALL TESTS PASSED!');
 console.log('   Scenario A:', resA.status.toUpperCase(), '| Marja:', resA.marja.toFixed(1) + '%', '| Foyda:', eng.formatSom(resA.foyda));

@@ -424,6 +424,11 @@ function hisobla(j, customMeyorlar, customItems) {
     ogohlar.push('Xarajat 10% dan koʻp oshadi, lekin sababi yozilmagan (15-savol).');
   }
 
+  const avansVaArenda = (summa.arenda || 0) + (summa.menejer_avans || 0) + (summa.oqituvchi_avans || 0);
+  const cashGapXavfi = tushum > 0 ? (avansVaArenda / tushum * 100) : 0;
+  const birOquvchiFoyda = son(j.oquvchilar) > 0 ? Math.round(foyda / son(j.oquvchilar)) : 0;
+  const zararsizlikOquvchi = son(j.tolov) > 0 ? Math.ceil(jami / son(j.tolov)) : 0;
+
   return {
     oquvchilar: son(j.oquvchilar),
     tolov: son(j.tolov),
@@ -436,6 +441,10 @@ function hisobla(j, customMeyorlar, customItems) {
     jami: jami,
     foyda: foyda,
     marja: marja,
+    avansVaArenda: avansVaArenda,
+    cashGapXavfi: cashGapXavfi,
+    birOquvchiFoyda: birOquvchiFoyda,
+    zararsizlikOquvchi: zararsizlikOquvchi,
     moddalar: moddalar,
     guruhlar: guruhlar,
     oshganlar: oshganlar,
@@ -494,11 +503,72 @@ function keyinMatni(n) {
   return boshi + ' — status ' + STATUSLAR[n.keyinStatus].nom;
 }
 
+function hisoblaCoin(n, rec) {
+  let coins = 20;
+  if (n && n.status === 'yashil') coins += 50;
+  else if (n && n.status === 'sariq') coins += 20;
+  if (rec && rec.reviewStatus === 'approved') coins += 30;
+  if (rec && rec.javob && rec.javob.usedAi) coins += 10;
+  return coins;
+}
+
+function buildLeaderboard(submissions, meyorlar, customItems) {
+  const map = {};
+  (submissions || []).forEach(function (rec) {
+    if (!rec || !rec.lid || !rec.javob) return;
+    const calc = hisobla(rec.javob, meyorlar, customItems);
+    const coins = hisoblaCoin(calc, rec);
+    const key = String(rec.lid.tel || rec.lid.ism || rec.lid.filial || 'user').trim().toLowerCase();
+    if (!map[key]) {
+      map[key] = {
+        key: key,
+        name: rec.lid.ism || 'Foydalanuvchi',
+        korxona: rec.lid.korxona || '',
+        filial: rec.lid.filial || 'Filial',
+        coins: 0,
+        count: 0,
+        approvedCount: 0,
+        marginSum: 0,
+        marginCnt: 0
+      };
+    }
+    const row = map[key];
+    row.coins += coins;
+    row.count += 1;
+    if (rec.reviewStatus === 'approved') row.approvedCount += 1;
+    if (calc.marja !== null) {
+      row.marginSum += calc.marja;
+      row.marginCnt += 1;
+    }
+    if (rec.lid.ism) row.name = rec.lid.ism;
+    if (rec.lid.filial) row.filial = rec.lid.filial;
+    if (rec.lid.korxona) row.korxona = rec.lid.korxona;
+  });
+  return Object.values(map).map(function (r) {
+    return {
+      key: r.key,
+      name: r.name,
+      korxona: r.korxona,
+      filial: r.filial,
+      coins: r.coins,
+      count: r.count,
+      approvedCount: r.approvedCount,
+      avgMargin: r.marginCnt ? Number((r.marginSum / r.marginCnt).toFixed(1)) : 0
+    };
+  }).sort(function (a, b) {
+    if (b.coins !== a.coins) return b.coins - a.coins;
+    return b.avgMargin - a.avgMargin;
+  }).map(function (r, idx) {
+    r.rank = idx + 1;
+    return r;
+  });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     DEFAULT_MEYORLAR, STATUS_CHEGARA, GURUHLAR, MODDALAR, DEFAULT_WIZARD_STEPS,
     STATUSLAR, TANLOVLAR, OQITUVCHI_FOIZI, OQITUVCHI_RUXSAT,
-    getActiveModdalar, getWizardSteps, hisobla, formatSon, formatSom, formatFoiz, oyNomi,
+    getActiveModdalar, getWizardSteps, hisobla, hisoblaCoin, buildLeaderboard, formatSon, formatSom, formatFoiz, oyNomi,
     qisqaSumma, formatMln, formatMlnSom, safeExcelText, escapeHtml,
     keyingiQadamMatni, amalMatni, keyinMatni, hisobImzo
   };

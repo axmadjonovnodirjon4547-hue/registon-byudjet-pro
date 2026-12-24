@@ -365,20 +365,21 @@ export default {
         customItems: Array.isArray(body.customItems) ? body.customItems.slice(0, 50) : [],
         customQuestions: Array.isArray(body.customQuestions) ? body.customQuestions.slice(0, 50) : [],
         branches: Array.isArray(body.branches) ? body.branches.slice(0, 100) : [],
+        coinRewards: Array.isArray(body.coinRewards) ? body.coinRewards.slice(0, 6).map((x) => String(x || '').slice(0, 120)) : [],
         updatedAt: new Date().toISOString()
       };
       await env.BYUDJET_KV.put('global:config', JSON.stringify(cleanCfg));
       return Response.json({ ok: true, config: cleanCfg }, { headers: cors });
     }
 
-    // 10. TELEGRAM WEBHOOK NI AVTOMATIK ULASH (Boss paroli bilan!)
+    // 10. TELEGRAM WEBHOOK NI AVTOMATIK ULASH (FAQAT Boss paroli bilan!)
     if (url.pathname === '/setup-webhook') {
-      if (!env.BOSS_PASSWORD && !env.ADMIN_PASSWORD) {
+      if (!env.BOSS_PASSWORD) {
         return Response.json({ ok: false, sabab: 'Serverda BOSS_PASSWORD oʻrnatilmagan.' }, { status: 403, headers: cors });
       }
       const roleSecret = request.headers.get('X-Role-Secret') || '';
-      if (roleSecret !== env.BOSS_PASSWORD && roleSecret !== env.ADMIN_PASSWORD) {
-        return Response.json({ ok: false, sabab: 'Parol notoʻgʻri.' }, { status: 403, headers: cors });
+      if (roleSecret !== env.BOSS_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Faqat Boss paroli bilan ulanadi.' }, { status: 403, headers: cors });
       }
       if (!env.TELEGRAM_BOT_TOKEN) {
         return Response.json({ ok: false, sabab: 'TELEGRAM_BOT_TOKEN sozlanmagan.' }, { status: 400, headers: cors });
@@ -395,6 +396,120 @@ export default {
       const wd = await wr.json();
       if (!wd.ok) return Response.json({ ok: false, sabab: wd.description || 'setWebhook xatosi' }, { status: 502, headers: cors });
       return Response.json({ ok: true, webhookUrl: hookUrl, message: 'Telegram Webhook ulandi!' }, { headers: cors });
+    }
+
+    // 11. ROL KIRISH PAROLINI TEKSHIRISH (Admin va Boss chegarasi!)
+    if (url.pathname === '/verify-role-auth') {
+      const body = await request.json().catch(() => ({}));
+      const targetRole = body.role === 'boss' ? 'boss' : 'admin';
+      const secret = request.headers.get('X-Role-Secret') || '';
+      if (targetRole === 'boss') {
+        if (!env.BOSS_PASSWORD || secret !== env.BOSS_PASSWORD) {
+          return Response.json({ ok: false, sabab: 'Boss paroli notoʻgʻri.' }, { status: 403, headers: cors });
+        }
+        return Response.json({ ok: true, role: 'boss' }, { headers: cors });
+      }
+      const validAdmin = (env.ADMIN_PASSWORD && secret === env.ADMIN_PASSWORD) || (env.BOSS_PASSWORD && secret === env.BOSS_PASSWORD);
+      if (!validAdmin) {
+        return Response.json({ ok: false, sabab: 'Admin ruxsat kodi notoʻgʻri.' }, { status: 403, headers: cors });
+      }
+      return Response.json({ ok: true, role: 'admin' }, { headers: cors });
+    }
+
+    // 12. ADMIN / BOSS KELGAN BYUDJETNI TASDIQLASH YOKI QAYTARISH + IZOH
+    if (url.pathname === '/review-submission') {
+      if (!env.BOSS_PASSWORD && !env.ADMIN_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Serverda parol oʻrnatilmagan.' }, { status: 403, headers: cors });
+      }
+      const roleSecret = request.headers.get('X-Role-Secret') || '';
+      const validBoss = env.BOSS_PASSWORD && roleSecret === env.BOSS_PASSWORD;
+      const validAdmin = env.ADMIN_PASSWORD && roleSecret === env.ADMIN_PASSWORD;
+      if (!validBoss && !validAdmin) {
+        return Response.json({ ok: false, sabab: 'Admin/Boss paroli notoʻgʻri.' }, { status: 403, headers: cors });
+      }
+      if (!env.BYUDJET_KV) {
+        return Response.json({ ok: false, sabab: 'BYUDJET_KV ulanmagan.' }, { status: 400, headers: cors });
+      }
+      const body = await request.json().catch(() => ({}));
+      const kod = cleanCode(body.kod || '');
+      const status = body.status === 'approved' ? 'approved' : 'revised';
+      const note = String(body.note || '').slice(0, 300);
+      const reviewer = String(body.reviewer || (validBoss ? 'Boss' : 'Admin')).slice(0, 60);
+
+      const list = JSON.parse((await env.BYUDJET_KV.get('submissions:list')) || '[]');
+      const item = list.find((x) => x.lid?.kod === kod);
+      if (!item) return Response.json({ ok: false, sabab: 'Hisobot topilmadi: ' + kod }, { status: 404, headers: cors });
+      item.reviewStatus = status;
+      item.reviewNote = note;
+      item.reviewedBy = reviewer;
+      item.reviewedAt = new Date().toISOString();
+      await env.BYUDJET_KV.put('submissions:list', JSON.stringify(list));
+
+      if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+        const badge = status === 'approved' ? '✅ <b>TASDIQLANDI</b>' : '♻️ <b>QAYTA KOʻRISHGA QAYTARILDI</b>';
+        const txt = `${badge} (${esc(reviewer)})\n🔐 Kod: <code>${esc(kod)}</code>` + (note ? `\n💬 Izoh: ${esc(note)}` : '');
+        await fetch(`${botBase}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: txt, parse_mode: 'HTML' })
+        }).catch(() => {});
+      }
+      return Response.json({ ok: true, submission: item }, { headers: cors });
+    }
+
+    // 13. COIN & REYTING JADVALI (Xodimlar va filiallar uchun — telefon va maxfiy summalarsiz!)
+    if (url.pathname === '/leaderboard') {
+      if (!env.BYUDJET_KV) return Response.json({ ok: true, leaderboard: [] }, { headers: cors });
+      const list = JSON.parse((await env.BYUDJET_KV.get('submissions:list')) || '[]');
+      const map = {};
+      for (const rec of list) {
+        const j = rec?.javob || {};
+        const l = rec?.lid || {};
+        const rev = Number(j.oquvchilar || 0) * Number(j.tolov || 0);
+        let cost = 0;
+        for (const k of Object.keys(j)) {
+          if (!['oy', 'oquvchilar', 'tolov', 'maqsad', 'ozgarish', 'katta_xarajat', 'katta_izoh', 'customAnswers', 'usedAi'].includes(k)) {
+            const v = Number(j[k]);
+            if (Number.isFinite(v) && v > 0) cost += v;
+          }
+        }
+        const margin = rev > 0 ? ((rev - cost) / rev) * 100 : -100;
+        let coins = 20;
+        if (margin >= 25) coins += 50;
+        else if (margin >= 10) coins += 20;
+        if (rec?.reviewStatus === 'approved') coins += 30;
+        if (j.usedAi) coins += 10;
+
+        const key = String(l.tel || l.ism || l.filial || 'user').trim().toLowerCase();
+        if (!map[key]) {
+          map[key] = {
+            name: String(l.ism || 'Foydalanuvchi').slice(0, 50),
+            korxona: String(l.korxona || '').slice(0, 50),
+            filial: String(l.filial || 'Filial').slice(0, 50),
+            coins: 0,
+            count: 0,
+            approvedCount: 0,
+            marginSum: 0,
+            marginCnt: 0
+          };
+        }
+        map[key].coins += coins;
+        map[key].count += 1;
+        if (rec?.reviewStatus === 'approved') map[key].approvedCount += 1;
+        if (rev > 0) { map[key].marginSum += margin; map[key].marginCnt += 1; }
+      }
+      const board = Object.values(map).map((r) => ({
+        name: r.name,
+        korxona: r.korxona,
+        filial: r.filial,
+        coins: r.coins,
+        count: r.count,
+        approvedCount: r.approvedCount,
+        avgMargin: r.marginCnt ? Number((r.marginSum / r.marginCnt).toFixed(1)) : 0
+      })).sort((a, b) => (b.coins !== a.coins ? b.coins - a.coins : b.avgMargin - a.avgMargin))
+        .slice(0, 30)
+        .map((r, i) => ({ ...r, rank: i + 1 }));
+      return Response.json({ ok: true, leaderboard: board }, { headers: cors });
     }
 
     return new Response('Not found', { status: 404, headers: cors });
