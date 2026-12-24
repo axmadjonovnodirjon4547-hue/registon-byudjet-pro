@@ -20,8 +20,11 @@
   const log = [];
   const flush = (line) => { log.push(line); outEl.textContent = log.join('\n'); };
   try {
+    flush("0a. crypto=" + (typeof crypto) + " subtle=" + (typeof (crypto && crypto.subtle)));
     await RegistonSecurity.setupPin('1234', { botToken: 'TEST:TOKEN', chatId: '12345' }, 'boss');
+    flush("0b. setupPin done");
     const v = await RegistonSecurity.verifyPin('1234', 'boss');
+    flush("0c. verifyPin done");
     const vBad = await RegistonSecurity.verifyPin('9999', 'boss');
     const sec = await RegistonSecurity.loadSecrets('1234');
     RegistonSecurity.wipeAll();
