@@ -397,7 +397,6 @@ function render() {
   const openCmtCnt = (state.comments || []).filter(function (c) { return c.status !== 'answered'; }).length;
   const cmtBtnLabel = role === 'user' ? 'Izoh / Muammo' : ('Murojaatlar' + (openCmtCnt ? ' (' + openCmtCnt + ')' : ''));
   const board = state.serverLeaderboard || buildLeaderboard(state.submissions, state.meyorlar, state.customItems);
-  const sess = RegistonAuth.getSession();
   const meKey = String((sess && sess.phone) || curLid().tel || (sess && (sess.firstName + ' ' + sess.lastName)) || curLid().ism || '').trim().toLowerCase();
   const myRankRow = board.find(function (r) {
     const rN = String(r.name || '').trim().toLowerCase();
