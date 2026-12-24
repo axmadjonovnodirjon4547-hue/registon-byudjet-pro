@@ -282,7 +282,8 @@ function render() {
   }
 
   const activeNav = state.view === 'wizard' ? 'forma' : (state.view === 'result' && role !== 'user' ? 'forma' : state.view);
-  const tgOn = !!(state.secrets && ((state.secrets.botToken && state.secrets.chatId) || state.secrets.proxyUrl));
+  const tgSec = effectiveSecrets();
+  const tgOn = !!(tgSec.proxyUrl || (tgSec.botToken && tgSec.chatId));
   const rm = ROLE_META[role];
 
   let contentHtml = '';
