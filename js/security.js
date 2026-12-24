@@ -1,18 +1,19 @@
 'use strict';
 
 /* =====================================================================
-   REGISTON BYUDJET PRO — XAVFSIZLIK VA SHIFRLASH MODULI (security.js)
-   - Web Crypto AES-GCM 256-bit shifrlangan ombor (PBKDF2 150,000 iteratsiya)
-   - Telegram Bot Token hech qachon ochiq kodda (GitHub'da) saqlanmaydi!
-   - 4–6 xonali PIN-kod qulfi (5 ta xato urinishdan keyin bloklash)
-   - Ilova fonga o'tganda avtomatik maxfiylik pardasi (blur)
+   REGISTON BYUDJET PRO — KO'P PROFILLI XAVFSIZLIK MODULI (security.js)
+   - Boss PIN va Admin PIN alohida saqlanadi (PBKDF2 + SHA-256 tuzli hash)
+   - Bot Token va Chat ID Web Crypto AES-GCM 256-bit bilan shifrlanadi
+   - 5 ta xato urinishdan keyin 30 soniya bloklash
    ===================================================================== */
 
 const SEC_KEYS = {
-  VAULT: 'rbp-vault-v1',
-  PIN_META: 'rbp-pin-v1',
-  LOCK_STATE: 'rbp-lock-meta-v1',
-  PLAIN_SETTINGS: 'rbp-public-prefs-v1'
+  VAULT: 'rbp-vault-v2',
+  LEGACY_VAULT: 'rbp-vault-v1',
+  PIN_BOSS: 'rbp-pin-boss-v2',
+  PIN_ADMIN: 'rbp-pin-admin-v2',
+  LEGACY_PIN: 'rbp-pin-v1',
+  LOCK_STATE: 'rbp-lock-meta-v2'
 };
 
 const RegistonSecurity = (function () {
@@ -31,6 +32,10 @@ const RegistonSecurity = (function () {
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes;
+  }
+
+  function pinKeyFor(role) {
+    return role === 'admin' ? SEC_KEYS.PIN_ADMIN : SEC_KEYS.PIN_BOSS;
   }
 
   async function deriveKey(pin, saltBytes) {
@@ -61,12 +66,7 @@ const RegistonSecurity = (function () {
     const key = await deriveKey(pin, salt);
     const plaintext = enc.encode(JSON.stringify(obj));
     const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, plaintext);
-    return {
-      v: 1,
-      s: b64Encode(salt),
-      i: b64Encode(iv),
-      c: b64Encode(cipher)
-    };
+    return { v: 2, s: b64Encode(salt), i: b64Encode(iv), c: b64Encode(cipher) };
   }
 
   async function decryptJSON(payload, pin) {
@@ -79,16 +79,17 @@ const RegistonSecurity = (function () {
     return JSON.parse(dec.decode(plain));
   }
 
-  function hasPin() {
-    return !!localStorage.getItem(SEC_KEYS.PIN_META);
+  function hasPin(role) {
+    const r = role || 'boss';
+    if (r === 'boss') {
+      return !!(localStorage.getItem(SEC_KEYS.PIN_BOSS) || localStorage.getItem(SEC_KEYS.LEGACY_PIN));
+    }
+    return !!localStorage.getItem(pinKeyFor(r));
   }
 
   function getLockMeta() {
-    try {
-      return JSON.parse(localStorage.getItem(SEC_KEYS.LOCK_STATE) || '{"fails":0,"until":0}');
-    } catch (_) {
-      return { fails: 0, until: 0 };
-    }
+    try { return JSON.parse(localStorage.getItem(SEC_KEYS.LOCK_STATE) || '{"fails":0,"until":0}'); }
+    catch (_) { return { fails: 0, until: 0 }; }
   }
 
   function setLockMeta(meta) {
@@ -96,31 +97,33 @@ const RegistonSecurity = (function () {
   }
 
   function getRemainingCooldown() {
-    const meta = getLockMeta();
-    const diff = (meta.until || 0) - Date.now();
+    const diff = (getLockMeta().until || 0) - Date.now();
     return diff > 0 ? Math.ceil(diff / 1000) : 0;
   }
 
-  async function setupPin(pin, currentSecrets) {
+  async function setupPin(pin, currentSecrets, role) {
+    const r = role || 'boss';
     const clean = String(pin || '').replace(/\D/g, '');
     if (clean.length < 4 || clean.length > 6) {
       throw new Error('PIN-kod 4 dan 6 tagacha raqam boʻlishi kerak.');
     }
     const hashed = await hashPin(clean);
-    localStorage.setItem(SEC_KEYS.PIN_META, JSON.stringify(hashed));
+    localStorage.setItem(pinKeyFor(r), JSON.stringify(hashed));
     setLockMeta({ fails: 0, until: 0 });
-    if (currentSecrets) {
+    if (r === 'boss' && currentSecrets) {
       await saveSecrets(currentSecrets, clean);
     }
     return true;
   }
 
-  async function verifyPin(pin) {
+  async function verifyPin(pin, role) {
+    const r = role || 'boss';
     const cooldown = getRemainingCooldown();
     if (cooldown > 0) {
       return { ok: false, lockedSeconds: cooldown, sabab: cooldown + ' soniya kuting (xavfsizlik bloki).' };
     }
-    const raw = localStorage.getItem(SEC_KEYS.PIN_META);
+    let raw = localStorage.getItem(pinKeyFor(r));
+    if (!raw && r === 'boss') raw = localStorage.getItem(SEC_KEYS.LEGACY_PIN);
     if (!raw) return { ok: true };
     const stored = JSON.parse(raw);
     const check = await hashPin(String(pin || '').replace(/\D/g, ''), stored.salt);
@@ -131,7 +134,7 @@ const RegistonSecurity = (function () {
     const meta = getLockMeta();
     meta.fails = (meta.fails || 0) + 1;
     if (meta.fails >= 5) {
-      meta.until = Date.now() + 30000; // 30 soniya blok
+      meta.until = Date.now() + 30000;
       meta.fails = 0;
       setLockMeta(meta);
       return { ok: false, lockedSeconds: 30, sabab: '5 marta notoʻgʻri kiritildi. 30 soniyaga bloklandi.' };
@@ -140,35 +143,33 @@ const RegistonSecurity = (function () {
     return { ok: false, left: 5 - meta.fails, sabab: 'PIN notoʻgʻri. Yana ' + (5 - meta.fails) + ' urinish qoldi.' };
   }
 
-  function disablePin(currentSecrets) {
-    localStorage.removeItem(SEC_KEYS.PIN_META);
+  function disablePin(currentSecrets, role) {
+    const r = role || 'boss';
+    localStorage.removeItem(pinKeyFor(r));
+    if (r === 'boss') localStorage.removeItem(SEC_KEYS.LEGACY_PIN);
     setLockMeta({ fails: 0, until: 0 });
-    if (currentSecrets) {
-      try {
-        localStorage.setItem(SEC_KEYS.VAULT, JSON.stringify({ plain: true, data: currentSecrets }));
-      } catch (_) {}
+    if (r === 'boss' && currentSecrets) {
+      try { localStorage.setItem(SEC_KEYS.VAULT, JSON.stringify({ plain: true, data: currentSecrets })); } catch (_) {}
     }
   }
 
   async function saveSecrets(secrets, sessionPin) {
-    if (hasPin() && sessionPin) {
+    if (hasPin('boss') && sessionPin && typeof crypto !== 'undefined' && crypto.subtle) {
       const encPayload = await encryptJSON(secrets, sessionPin);
       localStorage.setItem(SEC_KEYS.VAULT, JSON.stringify({ plain: false, data: encPayload }));
     } else {
-      // PIN o'rnatilmagan bo'lsa ham brauzerda base64 obfuscation emas, balki alohida kalitda saqlanadi
-      // (lekin UI doim PIN yoqishni tavsiya qiladi!)
       localStorage.setItem(SEC_KEYS.VAULT, JSON.stringify({ plain: true, data: secrets }));
     }
   }
 
   async function loadSecrets(sessionPin) {
-    const raw = localStorage.getItem(SEC_KEYS.VAULT);
-    const empty = { botToken: '', chatId: '', proxyUrl: '', autoSend: false, sendPdfToo: false };
+    const raw = localStorage.getItem(SEC_KEYS.VAULT) || localStorage.getItem(SEC_KEYS.LEGACY_VAULT);
+    const empty = { botToken: '', chatId: '', proxyUrl: '', accessKey: '', autoSend: false, sendPdfToo: false };
     if (!raw) return empty;
     try {
       const parsed = JSON.parse(raw);
       if (parsed.plain) return Object.assign(empty, parsed.data || {});
-      if (!sessionPin) return null; // PIN talab qilinadi
+      if (!sessionPin) return null;
       const decObj = await decryptJSON(parsed.data, sessionPin);
       return Object.assign(empty, decObj || {});
     } catch (_) {
@@ -177,10 +178,7 @@ const RegistonSecurity = (function () {
   }
 
   function wipeAll() {
-    localStorage.removeItem(SEC_KEYS.VAULT);
-    localStorage.removeItem(SEC_KEYS.PIN_META);
-    localStorage.removeItem(SEC_KEYS.LOCK_STATE);
-    localStorage.removeItem(SEC_KEYS.PLAIN_SETTINGS);
+    Object.values(SEC_KEYS).forEach(function (k) { localStorage.removeItem(k); });
   }
 
   return {
