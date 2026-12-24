@@ -19,6 +19,19 @@
   const log = [];
   const flush = (line) => { log.push(line); outEl.textContent = log.join('\n'); };
   try {
+    await RegistonSecurity.setupPin('1234', { botToken: 'TEST:TOKEN', chatId: '12345' }, 'boss');
+    const v = await RegistonSecurity.verifyPin('1234', 'boss');
+    const vBad = await RegistonSecurity.verifyPin('9999', 'boss');
+    const sec = await RegistonSecurity.loadSecrets('1234');
+    RegistonSecurity.wipeAll();
+    flush("1. Security AES-GCM OK: verified=" + v.ok + " badRejected=" + (!vBad.ok) + " tokenMatch=" + (sec.botToken === 'TEST:TOKEN'));
+
+    await RegistonAuth.registerUser({ firstName: 'Ali', lastName: 'Valiyev', phone: '901234567', password: 'secret', role: 'user' });
+    const loginOk = await RegistonAuth.loginWithPassword('901234567', 'secret', 'user');
+    const loginBad = await RegistonAuth.loginWithPassword('901234567', 'wrong', 'user');
+    localStorage.clear();
+    flush("2. Auth Login/Hash OK: ok=" + loginOk.ok + " badRejected=" + (!loginBad.ok));
+
     const j = {
       oy: '2027-01', oquvchilar: 300, tolov: 500000,
       oqituvchi_oylik: 40000000, oqituvchi_avans: 5000000,
@@ -30,34 +43,22 @@
     };
     const lid = { filial: "Dangʻara filiali", ism: "Nodirbek", telKorinish: "+998 90 990 27 00", kod: "BUD-2701-1234", sha: "ABCD1234", sana: "24.12.2026" };
     const n = hisobla(j);
-    flush("1. hisobla OK: status=" + n.status + " jami=" + n.jami);
+    flush("3. hisobla OK: status=" + n.status + " jami=" + n.jami);
 
     const ai = RegistonAI.localDeepAnalysis(n, j, lid);
-    flush("2. RegistonAI OK: score=" + ai.score + "/100 insights=" + ai.insights.length);
-
-    const xlsxBlob = await RegistonExcel.generateBlob(n, j, lid);
-    flush("3. ExcelBlob OK: size=" + xlsxBlob.size);
-
-    const archBlob = await RegistonExcel.generateArchiveBlob([{ javob: j, lid: lid, meyorlar: {} }]);
-    flush("4. ArchiveExcelBlob OK: size=" + archBlob.size);
-
-    const pdfBlob = await RegistonPdf.generateBlob(n, j, lid);
-    flush("5. PdfBlob OK: size=" + pdfBlob.size);
+    flush("4. RegistonAI OK: score=" + ai.score + "/100 insights=" + ai.insights.length);
 
     const msg = RegistonTelegram.buildMessageHtml(n, j, lid, [{ id: 'q_1', label: 'Qoʻshimcha' }]);
-    flush("6. TelegramHTML OK: len=" + msg.length);
+    flush("5. TelegramHTML OK: len=" + msg.length);
 
-    await RegistonSecurity.setupPin('1234', { botToken: 'TEST:TOKEN', chatId: '12345' }, 'boss');
-    const v = await RegistonSecurity.verifyPin('1234', 'boss');
-    const sec = await RegistonSecurity.loadSecrets('1234');
-    RegistonSecurity.wipeAll();
-    flush("7. Security AES-GCM OK: verified=" + v.ok + " tokenMatch=" + (sec.botToken === 'TEST:TOKEN'));
+    const xlsxBlob = await RegistonExcel.generateBlob(n, j, lid);
+    flush("6. ExcelBlob OK: size=" + xlsxBlob.size);
 
-    await RegistonAuth.registerUser({ firstName: 'Ali', lastName: 'Valiyev', phone: '901234567', password: 'secret', role: 'user' });
-    const loginOk = await RegistonAuth.loginWithPassword('901234567', 'secret', 'user');
-    const loginBad = await RegistonAuth.loginWithPassword('901234567', 'wrong', 'user');
-    localStorage.clear();
-    flush("8. Auth Login/Hash OK: ok=" + loginOk.ok + " badRejected=" + (!loginBad.ok));
+    const archBlob = await RegistonExcel.generateArchiveBlob([{ javob: j, lid: lid, meyorlar: {} }]);
+    flush("7. ArchiveExcelBlob OK: size=" + archBlob.size);
+
+    const pdfBlob = await RegistonPdf.generateBlob(n, j, lid);
+    flush("8. PdfBlob OK: size=" + pdfBlob.size);
 
     flush("AUDIT_PASS");
   } catch (err) {

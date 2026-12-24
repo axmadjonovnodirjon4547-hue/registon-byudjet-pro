@@ -52,12 +52,22 @@ const RegistonSecurity = (function () {
   }
 
   async function hashPin(pin, saltB64) {
-    const salt = saltB64 ? b64Decode(saltB64) : crypto.getRandomValues(new Uint8Array(16));
-    const data = new Uint8Array(salt.length + enc.encode(String(pin)).length);
+    const salt = saltB64 ? b64Decode(saltB64) : (typeof crypto !== 'undefined' && crypto.getRandomValues ? crypto.getRandomValues(new Uint8Array(16)) : new Uint8Array(16));
+    const pinBytes = enc.encode(String(pin));
+    const data = new Uint8Array(salt.length + pinBytes.length);
     data.set(salt, 0);
-    data.set(enc.encode(String(pin)), salt.length);
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return { salt: b64Encode(salt), hash: b64Encode(digest) };
+    data.set(pinBytes, salt.length);
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return { salt: b64Encode(salt), hash: b64Encode(digest) };
+    }
+    // file:// yoki oddiy http LAN uchun deterministik 64-bit fallback hash
+    let h1 = 2166136261, h2 = 3735928559;
+    for (let i = 0; i < data.length; i++) {
+      h1 ^= data[i]; h1 = Math.imul(h1, 16777619);
+      h2 ^= (data[i] + i); h2 = Math.imul(h2, 2246822519);
+    }
+    return { salt: b64Encode(salt), hash: (h1 >>> 0).toString(16) + ':' + (h2 >>> 0).toString(16) };
   }
 
   async function encryptJSON(obj, pin) {
