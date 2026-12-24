@@ -4,8 +4,8 @@
   "description": "Registon Byudjet Pro — Android, macOS va iOS uchun 3D UX/UI va Excel Telegram Bot ilovasi",
   "main": "electron/main.js",
   "scripts": {
-    "test": "node tests/verify.mjs",
-    "build:web": "node scripts/prepare-dist.mjs",
+    "test": "node tests/verify.mjs && node tests/worker.test.mjs",
+    "build:web": "node scripts/prepare-dist.mjs && node scripts/build-single-html.mjs",
     "cap:init": "npx cap add android",
     "cap:sync": "npm run build:web && npx cap sync android",
     "electron:start": "electron .",

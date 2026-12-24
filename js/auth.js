@@ -145,7 +145,7 @@ const RegistonAuth = (function () {
     };
   }
 
-  async function verifyOtp(inputCode) {
+  async function verifyOtp(inputCode, secrets) {
     try {
       const rec = JSON.parse(sessionStorage.getItem(AUTH_KEYS.PENDING_OTP) || 'null');
       if (!rec) return { ok: false, sabab: 'Avval tasdiqlash kodini soʻrang.' };
@@ -153,6 +153,21 @@ const RegistonAuth = (function () {
       if ((rec.attempts || 0) >= 5) {
         sessionStorage.removeItem(AUTH_KEYS.PENDING_OTP);
         return { ok: false, sabab: '5 marta notoʻgʻri kod kiritildi. Yangi kod soʻrang.' };
+      }
+      const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+      if (proxyUrl) {
+        try {
+          const headers = { 'Content-Type': 'application/json' };
+          if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+          const sr = await fetch(proxyUrl.replace(/\/$/, '') + '/verify-otp', {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify({ phone: '+998' + rec.phone, code: String(inputCode || '').trim() })
+          });
+          const sd = await sr.json().catch(function () { return {}; });
+          if (sr.ok && sd.ok && sd.mode !== 'client') return { ok: true, rec: rec };
+          if (sr.status === 401 || sr.status === 400) return { ok: false, sabab: sd.sabab || 'Kod notoʻgʻri.' };
+        } catch (_) {}
       }
       const chk = await hashSecret(String(inputCode || '').trim(), rec.otpSalt);
       if (chk.hash !== rec.otpHash) {

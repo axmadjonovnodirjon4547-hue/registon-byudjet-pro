@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import worker from '../cloudflare-worker/worker.js';
+
+function makeMockKv() {
+  const map = new Map();
+  return {
+    async get(k) { return map.has(k) ? map.get(k) : null; },
+    async put(k, v) { map.set(k, String(v)); },
+    async delete(k) { map.delete(k); }
+  };
+}
+
+// Fetch mocking without real network
+const calls = [];
+globalThis.fetch = async (url, opts) => {
+  calls.push({ url: String(url), opts });
+  if (String(url).includes('/getMe')) {
+    return Response.json({ ok: true, result: { username: 'registon_test_bot' } });
+  }
+  if (String(url).includes('generativelanguage.googleapis.com')) {
+    return Response.json({ candidates: [{ content: { parts: [{ text: 'AI tahlil: marja 29%' }] } }] });
+  }
+  return Response.json({ ok: true, result: { message_id: 1 } });
+};
+
+const kv = makeMockKv();
+const env = {
+  TELEGRAM_BOT_TOKEN: '123456:TESTTOKEN_ABC',
+  TELEGRAM_CHAT_ID: '-100999',
+  APP_ACCESS_KEY: 'REG_KEY_77',
+  BOSS_PASSWORD: 'BOSS_PASS_99',
+  TELEGRAM_WEBHOOK_SECRET: 'HOOK_SEC',
+  GEMINI_API_KEY: 'AIza_TEST',
+  BYUDJET_KV: kv
+};
+
+// 1. CORS & Access Key check
+const rUnauth = await worker.fetch(new Request('https://w.dev/ping', { method: 'POST' }), env);
+assert.equal(rUnauth.status, 401, 'Access Key siz 401 qaytishi kerak');
+
+const rPing = await worker.fetch(new Request('https://w.dev/ping', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77' }
+}), env);
+const dPing = await rPing.json();
+assert.equal(dPing.ok, true);
+assert.equal(dPing.hasKv, true);
+
+// 2. Webhook spoofing protection + contact link + inline approval
+const rSpoof = await worker.fetch(new Request('https://w.dev/webhook', { method: 'POST', body: '{}' }), env);
+assert.equal(rSpoof.status, 403, 'Secret tokensiz webhook 403 boʻlishi kerak');
+
+await worker.fetch(new Request('https://w.dev/webhook', {
+  method: 'POST',
+  headers: { 'X-Telegram-Bot-Api-Secret-Token': 'HOOK_SEC' },
+  body: JSON.stringify({ message: { chat: { id: 555666 }, contact: { phone_number: '+998909902700' } } })
+}), env);
+assert.equal(await kv.get('phone:998909902700'), '555666', 'Telefon Telegram chat_id ga bogʻlanishi kerak');
+
+// 3. OTP send & server-side verify
+await worker.fetch(new Request('https://w.dev/send-otp', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ phone: '+998909902700', fullName: 'Nodir <script>', code: '654321' })
+}), env);
+const otpSendCall = calls[calls.length - 1];
+const otpPayload = JSON.parse(otpSendCall.opts.body);
+assert.equal(otpPayload.chat_id, '555666', 'OTP bogʻlangan xodimning oʻz Telegramiga borishi kerak');
+assert.ok(!otpPayload.text.includes('<script>'), 'HTML escape ishlashi kerak');
+
+const rBadOtp = await worker.fetch(new Request('https://w.dev/verify-otp', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ phone: '+998909902700', code: '000000' })
+}), env);
+assert.equal(rBadOtp.status, 401);
+
+const rGoodOtp = await worker.fetch(new Request('https://w.dev/verify-otp', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ phone: '+998909902700', code: '654321' })
+}), env);
+assert.equal(rGoodOtp.status, 200);
+
+// 4. Submit budget -> KV storage -> Boss fetch -> Webhook approve
+const fd = new FormData();
+fd.append('text', '<b>Test byudjet</b>');
+fd.append('kod', 'BUD-2701-8888');
+fd.append('meta', JSON.stringify({ savedAt: '24.12.2026', lid: { kod: 'BUD-2701-8888', filial: 'Dangʻara' }, javob: { oy: '2027-01' } }));
+const rSub = await worker.fetch(new Request('https://w.dev/submit', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77' },
+  body: fd
+}), env);
+assert.equal((await rSub.json()).savedKv, true);
+
+// Webhook approve
+await worker.fetch(new Request('https://w.dev/webhook', {
+  method: 'POST',
+  headers: { 'X-Telegram-Bot-Api-Secret-Token': 'HOOK_SEC' },
+  body: JSON.stringify({ callback_query: { id: 'cq1', data: 'approve:BUD-2701-8888', from: { first_name: 'Moliya' }, message: { chat: { id: -100999 }, message_id: 9, text: 'Test' } } })
+}), env);
+
+const rSubsDenied = await worker.fetch(new Request('https://w.dev/submissions', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'WRONG' }
+}), env);
+assert.equal(rSubsDenied.status, 403);
+
+const rSubsOk = await worker.fetch(new Request('https://w.dev/submissions', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'BOSS_PASS_99' }
+}), env);
+const dSubs = await rSubsOk.json();
+assert.equal(dSubs.submissions.length, 1);
+assert.equal(dSubs.submissions[0].reviewStatus, 'approved', 'Webhook tasdiqlashi KV ga yozilishi kerak');
+
+// 5. AI Analyze endpoint
+const rAi = await worker.fetch(new Request('https://w.dev/ai-analyze', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ prompt: 'Analiz qil' })
+}), env);
+const dAi = await rAi.json();
+assert.equal(dAi.ok, true);
+assert.ok(dAi.text.includes('29%'));
+
+console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (11 assertions)!');

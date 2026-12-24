@@ -225,8 +225,7 @@ function getNavForRole(role) {
   }
   if (role === 'admin') {
     return [
-      { id: 'inbox', label: 'Kelgan xabarlar', icon: ICONS.users },
-      { id: 'bot', label: 'Bot & Chat ID', icon: ICONS.bot },
+      { id: 'inbox', label: 'Kelgan byudjetlar', icon: ICONS.users },
       { id: 'ai', label: 'AI Analiz', icon: ICONS.spark },
       { id: 'profiles', label: 'Profillar', icon: ICONS.lock }
     ];
@@ -401,7 +400,7 @@ function viewProfiles() {
       '<div class="card-3d">' +
         '<div class="kpi-icon">' + ICONS.bot + '</div>' +
         '<h2 class="section-title" style="margin-bottom:6px;">2. Admin kabineti</h2>' +
-        '<p class="muted" style="margin:0 0 14px;">Bot Token va Chat ID kiritadi, xabarlar Telegramiga tushadi.</p>' +
+        '<p class="muted" style="margin:0 0 14px;">Kelgan hisobotlarni koʻradi, AI analiz qiladi va Excel/PDF oladi. Bot Token koʻrinmaydi.</p>' +
         '<button type="button" class="btn ' + (isAdmin ? 'btn-primary' : 'btn-soft') + '" style="width:100%;" data-switch-role="admin">' + (isAdmin ? 'Hozir shu profildasiz' : 'Admin profiliga kirish') + '</button>' +
       '</div>' +
       '<div class="card-3d">' +
@@ -756,19 +755,24 @@ function viewAI() {
 /* ---------- 5. KELGAN HISOBOTLAR (ADMIN + BOSS) ---------- */
 function viewInbox() {
   const users = RegistonAuth.loadUsers();
+  const hasWorker = !!(state.secrets && state.secrets.proxyUrl);
   return '' +
     '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">' +
-      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Kelgan byudjetlar va foydalanuvchilar</h1><p class="muted" style="margin:4px 0 0;">Roʻyxatdan oʻtganlar: ' + users.length + ' ta · Yuborilgan hisobotlar: ' + state.submissions.length + ' ta</p></div>' +
-      '<button type="button" class="btn btn-excel" data-action="export-submissions-excel"' + (state.submissions.length ? '' : ' disabled') + '>' + ICONS.excel + ' Excelga yuklash</button>' +
+      '<div><h1 style="margin:0;font-size:26px;font-weight:800;">Kelgan byudjetlar va foydalanuvchilar</h1><p class="muted" style="margin:4px 0 0;">Roʻyxatdan oʻtganlar: ' + users.length + ' ta · Hisobotlar: ' + state.submissions.length + ' ta</p></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        (hasWorker ? '<button type="button" class="btn btn-soft" data-action="sync-submissions">Serverdan yangilash</button>' : '') +
+        '<button type="button" class="btn btn-excel" data-action="export-submissions-excel"' + (state.submissions.length ? '' : ' disabled') + '>' + ICONS.excel + ' Excelga yuklash</button>' +
+      '</div>' +
     '</div>' +
     (state.submissions.length ? state.submissions.slice().reverse().map(function (rec, revIdx) {
       const idx = state.submissions.length - 1 - revIdx;
       const calc = hisobla(rec.javob, state.meyorlar, state.customItems);
       const st = STATUSLAR[calc.status];
+      const revBadge = rec.reviewStatus === 'approved' ? ' · Tasdiqlandi' : (rec.reviewStatus === 'revised' ? ' · Qaytarildi' : '');
       return '<div class="archive-item">' +
         '<div>' +
           '<strong>' + escapeHtml(rec.lid.filial) + ' — ' + escapeHtml(oyNomi(rec.javob.oy)) + '</strong> ' +
-          '<span class="pill-status pill-' + calc.status + '">' + st.belgi + ' ' + st.nom + ' (' + formatFoiz(calc.marja) + ')</span>' +
+          '<span class="pill-status pill-' + calc.status + '">' + st.belgi + ' ' + st.nom + ' (' + formatFoiz(calc.marja) + ')' + escapeHtml(revBadge) + '</span>' +
           '<div class="muted" style="margin-top:4px;">Masʼul: ' + escapeHtml(rec.lid.ism) + ' (' + escapeHtml(rec.lid.telKorinish || '') + ') · Foyda: ' + formatMlnSom(calc.foyda) + ' · ' + escapeHtml(rec.savedAt || '') + '</div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;">' +
@@ -1284,7 +1288,8 @@ function bindEvents() {
       } else if (act === 'verify-register') {
         const err = document.getElementById('auth-err');
         const d = state.authDraft;
-        const chk = await RegistonAuth.verifyOtp(d.otpCode);
+        const targetSec = state.userWorkerUrl ? { proxyUrl: state.userWorkerUrl, accessKey: state.secrets.accessKey } : state.secrets;
+        const chk = await RegistonAuth.verifyOtp(d.otpCode, targetSec);
         if (!chk.ok) { err.textContent = chk.sabab; err.classList.remove('hidden'); return; }
         try {
           const u = await RegistonAuth.registerUser({
@@ -1392,6 +1397,17 @@ function bindEvents() {
         state.aiLoading = false;
         render();
         toast('AI tahlil tayyor!');
+      } else if (act === 'sync-submissions') {
+        const roleSec = prompt('Server Admin/Boss parolini kiriting (boʻsh boʻlsa OK):') || '';
+        const r = await RegistonTelegram.fetchSubmissions(state.secrets, roleSec);
+        if (r.ok && r.data && Array.isArray(r.data.submissions)) {
+          state.submissions = r.data.submissions;
+          saveState();
+          render();
+          toast('Serverdan yangilandi: ' + state.submissions.length + ' ta hisobot');
+        } else {
+          toast('Xato: ' + (r.sabab || 'Server javob bermadi'));
+        }
       } else if (act === 'save-archive') {
         await ensureMetaCodes();
         state.archive.push({

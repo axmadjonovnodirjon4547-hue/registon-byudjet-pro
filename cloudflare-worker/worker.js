@@ -1,20 +1,41 @@
 /**
- * REGISTON BYUDJET PRO — CLOUDFLARE WORKER PROXY (worker.js)
- *
- * Imkoniyatlari:
- *  1) Telegram Bot Token va Chat ID faqat Cloudflare Secrets da saqlanadi (telefonda 0 maxfiy kalit).
- *  2) Ixtiyoriy X-Registon-Key himoyasi (begonalar spam yubora olmasligi uchun).
- *  3) POST /ping    -> Bot va guruh ulanishini tekshiradi.
- *  4) POST /submit  -> HTML xulosa (Inline Tasdiqlash/Qaytarish tugmalari bilan) + Excel .xlsx + PDF yuboradi.
- *  5) POST /webhook -> Moliya bo'limi Telegramda "✅ Tasdiqlash" yoki "♻️ Qayta ishlash" bossa javob beradi.
+ * REGISTON BYUDJET PRO — TO'LIQ SERVERLESS BACKEND (cloudflare-worker/worker.js)
+ * Cloudflare Workers Free ($0) da ishlaydi:
+ *  - Secrets (Environment Variables):
+ *      TELEGRAM_BOT_TOKEN      (majburiy — @BotFather dan yangi token)
+ *      TELEGRAM_CHAT_ID        (majburiy — Moliya/Boss guruh yoki shaxsiy Chat ID)
+ *      APP_ACCESS_KEY          (ixtiyoriy — X-Registon-Key ilova kirish kaliti)
+ *      BOSS_PASSWORD           (ixtiyoriy — Boss server kirish/arxiv paroli)
+ *      ADMIN_PASSWORD          (ixtiyoriy — Admin server kirish paroli)
+ *      TELEGRAM_WEBHOOK_SECRET (ixtiyoriy — /webhook soxtalashtirish himoyasi)
+ *      GEMINI_API_KEY          (ixtiyoriy — AI Maslahatchi uchun)
+ *      ESKIZ_TOKEN             (ixtiyoriy — kelajakda real SMS OTP uchun)
+ *  - Optional KV Binding:
+ *      BYUDJET_KV              (1 GB bepul Cloudflare KV — barcha filiallar tarixi
+ *                               va phone -> telegram_chat_id xaritasi uchun)
  */
+
+const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+const cleanCode = (v, maxLen = 24) => String(v || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, maxLen);
+const cleanPhone = (v) => {
+  const d = String(v || '').replace(/\D/g, '');
+  return d.length >= 9 ? '998' + d.slice(-9) : '';
+};
+
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str)));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 export default {
   async fetch(request, env) {
     const cors = {
       'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, X-Registon-Key'
+      'Access-Control-Allow-Headers': 'Content-Type, X-Registon-Key, X-Role-Secret'
     };
 
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -23,27 +44,80 @@ export default {
     const url = new URL(request.url);
     const botBase = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}`;
 
-    // Telegram webhook (inline tugmalar bosilganda Telegram o'zi chaqiradi)
+    // 1. TELEGRAM WEBHOOK (/start kontakt ulash + Tasdiqlash/Qaytarish tugmalari)
     if (url.pathname === '/webhook') {
       if (env.TELEGRAM_WEBHOOK_SECRET && request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TELEGRAM_WEBHOOK_SECRET) {
         return new Response('Forbidden', { status: 403 });
       }
       try {
-        const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const update = await request.json();
+
+        // /start yoki Telefon raqam ulashish
+        if (update.message) {
+          const msg = update.message;
+          const chatId = msg.chat?.id;
+          if (msg.contact && msg.contact.phone_number && chatId && env.BYUDJET_KV) {
+            const p = cleanPhone(msg.contact.phone_number);
+            if (p) {
+              await env.BYUDJET_KV.put(`phone:${p}`, String(chatId));
+              await fetch(`${botBase}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  chat_id: chatId,
+                  text: '✅ Telefon raqamingiz ulandi! Endi Registon Byudjet Pro ilovasidan kirish kodlari (OTP) toʻgʻri shu yerga keladi.',
+                  reply_markup: { remove_keyboard: true }
+                })
+              });
+            }
+          } else if (String(msg.text || '').startsWith('/start') && chatId) {
+            await fetch(`${botBase}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: chatId,
+                text: `👋 Assalomu alaykum! <b>Registon Byudjet Pro</b> botiga xush kelibsiz.\nSizning Chat ID raqamingiz: <code>${chatId}</code>\n\nIlovadan kirish kodi (OTP) toʻgʻri oʻzingizga kelishi uchun pastdagi tugma orqali raqamingizni ulashing:`,
+                parse_mode: 'HTML',
+                reply_markup: {
+                  keyboard: [[{ text: '📞 Telefon raqamni ulashish', request_contact: true }]],
+                  resize_keyboard: true,
+                  one_time_keyboard: true
+                }
+              })
+            });
+          }
+        }
+
+        // Inline tugma: Tasdiqlash / Qayta ko'rish
         if (update.callback_query) {
           const cq = update.callback_query;
           const [action, rawKod] = String(cq.data || '').split(':');
-          const kod = String(rawKod || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+          const kod = cleanCode(rawKod || '');
           const user = esc(cq.from?.first_name || 'Moliya');
-          const badge = action === 'approve'
+          const approved = action === 'approve';
+          const badge = approved
             ? `✅ <b>TASDIQLANDI</b> (${user}) · Kod: <code>${kod}</code>`
             : `♻️ <b>QAYTA KOʻRISHGA QAYTARILDI</b> (${user}) · Kod: <code>${kod}</code>`;
+
+          if (env.BYUDJET_KV && kod) {
+            try {
+              const rawList = await env.BYUDJET_KV.get('submissions:list');
+              if (rawList) {
+                const list = JSON.parse(rawList);
+                const item = list.find((x) => x.lid?.kod === kod);
+                if (item) {
+                  item.reviewStatus = approved ? 'approved' : 'revised';
+                  item.reviewedBy = cq.from?.first_name || 'Moliya';
+                  await env.BYUDJET_KV.put('submissions:list', JSON.stringify(list));
+                }
+              }
+            } catch (_) {}
+          }
 
           await fetch(`${botBase}/answerCallbackQuery`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ callback_query_id: cq.id, text: action === 'approve' ? 'Tasdiqlandi!' : 'Qaytarildi!' })
+            body: JSON.stringify({ callback_query_id: cq.id, text: approved ? 'Tasdiqlandi!' : 'Qaytarildi!' })
           });
 
           const origText = esc(cq.message?.text || '');
@@ -64,7 +138,7 @@ export default {
       }
     }
 
-    // Ilovadan keladigan so'rovlar uchun ixtiyoriy X-Registon-Key himoyasi
+    // 2. ILOVA KIRISH KALITI TEKSHIRUVI (X-Registon-Key)
     if (env.APP_ACCESS_KEY) {
       const provided = request.headers.get('X-Registon-Key') || '';
       if (provided !== env.APP_ACCESS_KEY) {
@@ -72,6 +146,88 @@ export default {
       }
     }
 
+    // 3. PING
+    if (url.pathname === '/ping') {
+      const r = await fetch(`${botBase}/getMe`);
+      const d = await r.json();
+      if (!d.ok) return Response.json({ ok: false, sabab: d.description }, { status: 502, headers: cors });
+      return Response.json({
+        ok: true,
+        botName: '@' + d.result.username,
+        hasKv: !!env.BYUDJET_KV,
+        hasAi: !!env.GEMINI_API_KEY,
+        message: '@' + d.result.username + ' Worker orqali faol!' + (env.BYUDJET_KV ? ' (Markaziy KV baza ulangan)' : '')
+      }, { headers: cors });
+    }
+
+    // 4. SERVER-SIDE OTP (Eskiz SMS yoki Telegram DM / Admin)
+    if (url.pathname === '/send-otp') {
+      const body = await request.json().catch(() => ({}));
+      const phone = cleanPhone(body.phone);
+      const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
+      const fullName = esc(String(body.fullName || 'Foydalanuvchi').slice(0, 80));
+      if (code.length < 4 || !phone) {
+        return Response.json({ ok: false, sabab: 'Telefon yoki kod formati notoʻgʻri' }, { status: 400, headers: cors });
+      }
+
+      // OTP hashni KV da saqlash (server tekshiruvi uchun)
+      if (env.BYUDJET_KV) {
+        const otpHash = await sha256Hex(`${phone}:${code}`);
+        await env.BYUDJET_KV.put(`otp:${phone}`, JSON.stringify({ hash: otpHash, exp: Date.now() + 300000 }), { expirationTtl: 360 });
+      }
+
+      if (env.ESKIZ_TOKEN) {
+        const smsFd = new FormData();
+        smsFd.append('mobile_phone', phone);
+        smsFd.append('message', `Registon Byudjet kirish kodi: ${code}`);
+        smsFd.append('from', env.ESKIZ_FROM || '4546');
+        const sr = await fetch('https://notify.eskiz.uz/api/message/sms/send', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${env.ESKIZ_TOKEN}` },
+          body: smsFd
+        });
+        if (sr.ok) return Response.json({ ok: true, via: 'SMS (Eskiz.uz)' }, { headers: cors });
+      }
+
+      // KV da foydalanuvchining bog'langan Telegram chat_id si bo'lsa, to'g'ri o'ziga boradi!
+      let linkedChat = '';
+      if (env.BYUDJET_KV) {
+        try { linkedChat = (await env.BYUDJET_KV.get(`phone:${phone}`)) || ''; } catch (_) {}
+      }
+      const targetChat = String(body.tgChatId || linkedChat || env.TELEGRAM_CHAT_ID || '').replace(/[^0-9-]/g, '');
+      if (!targetChat) return Response.json({ ok: false, sabab: 'Telegram Chat ID sozlanmagan' }, { status: 400, headers: cors });
+
+      const safeMsg = `🔐 <b>REGISTON BYUDJET — TASDIQLASH KODI</b>\n👤 ${fullName}\n📞 +${esc(phone)}\n🔑 Kod: <code>${code}</code>\n⏱ <i>5 daqiqa amal qiladi</i>`;
+      const tr = await fetch(`${botBase}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: targetChat, text: safeMsg, parse_mode: 'HTML' })
+      });
+      const td = await tr.json();
+      if (!td.ok) return Response.json({ ok: false, sabab: td.description }, { status: 502, headers: cors });
+      return Response.json({
+        ok: true,
+        via: linkedChat || body.tgChatId ? 'Foydalanuvchi Telegrami ($0)' : 'Admin/Boss Telegrami ($0)'
+      }, { headers: cors });
+    }
+
+    // 5. SERVER-SIDE OTP VERIFY (KV ulanganda serverda ham tekshiradi)
+    if (url.pathname === '/verify-otp') {
+      const body = await request.json().catch(() => ({}));
+      const phone = cleanPhone(body.phone);
+      const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
+      if (!env.BYUDJET_KV) return Response.json({ ok: true, mode: 'client' }, { headers: cors });
+      const raw = await env.BYUDJET_KV.get(`otp:${phone}`);
+      if (!raw) return Response.json({ ok: false, sabab: 'Kod muddati tugagan yoki topilmadi.' }, { status: 400, headers: cors });
+      const rec = JSON.parse(raw);
+      if (Date.now() > rec.exp) return Response.json({ ok: false, sabab: 'Kod muddati tugagan.' }, { status: 400, headers: cors });
+      const chk = await sha256Hex(`${phone}:${code}`);
+      if (chk !== rec.hash) return Response.json({ ok: false, sabab: 'Tasdiqlash kodi notoʻgʻri.' }, { status: 401, headers: cors });
+      await env.BYUDJET_KV.delete(`otp:${phone}`);
+      return Response.json({ ok: true }, { headers: cors });
+    }
+
+    // 6. AI ANALIZ (Gemini 2.5 Flash)
     if (url.pathname === '/ai-analyze') {
       const body = await request.json().catch(() => ({}));
       const prompt = String(body.prompt || '').slice(0, 4000);
@@ -87,53 +243,28 @@ export default {
       return Response.json({ ok: true, text }, { headers: cors });
     }
 
-    if (url.pathname === '/ping') {
-      const r = await fetch(`${botBase}/getMe`);
-      const d = await r.json();
-      if (!d.ok) return Response.json({ ok: false, sabab: d.description }, { status: 502, headers: cors });
-      return Response.json({ ok: true, botName: '@' + d.result.username, message: '@' + d.result.username + ' Worker orqali faol!' }, { headers: cors });
-    }
-
-    // OTP yuborish: ESKIZ_TOKEN bo'lsa haqiqiy SMS yuboradi, aks holda Telegram Bot orqali ($0)
-    if (url.pathname === '/send-otp') {
-      const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      const body = await request.json().catch(() => ({}));
-      const phone = String(body.phone || '').replace(/\D/g, '');
-      const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
-      const fullName = esc(String(body.fullName || 'Foydalanuvchi').slice(0, 80));
-      if (code.length < 4) return Response.json({ ok: false, sabab: 'Kod formati notoʻgʻri' }, { status: 400, headers: cors });
-
-      if (env.ESKIZ_TOKEN && phone.length >= 9) {
-        const smsFd = new FormData();
-        smsFd.append('mobile_phone', phone.startsWith('998') ? phone : '998' + phone.slice(-9));
-        smsFd.append('message', `Registon Byudjet kirish kodi: ${code}`);
-        smsFd.append('from', env.ESKIZ_FROM || '4546');
-        const sr = await fetch('https://notify.eskiz.uz/api/message/sms/send', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${env.ESKIZ_TOKEN}` },
-          body: smsFd
-        });
-        if (sr.ok) return Response.json({ ok: true, via: 'SMS (Eskiz.uz)' }, { headers: cors });
-      }
-      const targetChat = String(body.tgChatId || env.TELEGRAM_CHAT_ID || '').replace(/[^0-9-]/g, '');
-      if (!targetChat) return Response.json({ ok: false, sabab: 'Telegram Chat ID sozlanmagan' }, { status: 400, headers: cors });
-      const safeMsg = `🔐 <b>REGISTON BYUDJET — TASDIQLASH KODI</b>\n👤 ${fullName}\n📞 +${esc(phone)}\n🔑 Kod: <code>${code}</code>`;
-      const tr = await fetch(`${botBase}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: targetChat, text: safeMsg, parse_mode: 'HTML' })
-      });
-      const td = await tr.json();
-      if (!td.ok) return Response.json({ ok: false, sabab: td.description }, { status: 502, headers: cors });
-      return Response.json({ ok: true, via: 'Telegram Bot ($0)' }, { headers: cors });
-    }
-
+    // 7. BYUDJET YUBORISH (Telegram + KV Markaziy Ro'yxat)
     if (url.pathname === '/submit') {
       const fd = await request.formData();
       const text = String(fd.get('text') || '').slice(0, 4096);
-      const kod = String(fd.get('kod') || 'BUD').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+      const kod = cleanCode(fd.get('kod') || 'BUD');
       const excel = fd.get('excel');
       const pdf = fd.get('pdf');
+      const metaRaw = fd.get('meta');
+
+      if (excel && excel.size > 10 * 1024 * 1024) {
+        return Response.json({ ok: false, sabab: 'Fayl hajmi juda katta (>10MB)' }, { status: 413, headers: cors });
+      }
+
+      if (env.BYUDJET_KV && metaRaw) {
+        try {
+          const meta = JSON.parse(String(metaRaw));
+          const existing = JSON.parse((await env.BYUDJET_KV.get('submissions:list')) || '[]');
+          existing.push(meta);
+          if (existing.length > 250) existing.splice(0, existing.length - 250);
+          await env.BYUDJET_KV.put('submissions:list', JSON.stringify(existing));
+        } catch (_) {}
+      }
 
       const replyMarkup = {
         inline_keyboard: [[
@@ -173,7 +304,22 @@ export default {
         await fetch(`${botBase}/sendDocument`, { method: 'POST', body: pdfFd });
       }
 
-      return Response.json({ ok: true }, { headers: cors });
+      return Response.json({ ok: true, savedKv: !!env.BYUDJET_KV }, { headers: cors });
+    }
+
+    // 8. ADMIN VA BOSS UCHUN BARCHA KELGAN HISOBOTLARNI OLISH
+    if (url.pathname === '/submissions') {
+      const roleSecret = request.headers.get('X-Role-Secret') || '';
+      const validBoss = env.BOSS_PASSWORD && roleSecret === env.BOSS_PASSWORD;
+      const validAdmin = env.ADMIN_PASSWORD && roleSecret === env.ADMIN_PASSWORD;
+      if ((env.BOSS_PASSWORD || env.ADMIN_PASSWORD) && !validBoss && !validAdmin) {
+        return Response.json({ ok: false, sabab: 'Admin/Boss paroli notoʻgʻri.' }, { status: 403, headers: cors });
+      }
+      if (!env.BYUDJET_KV) {
+        return Response.json({ ok: true, submissions: [], kvMissing: true }, { headers: cors });
+      }
+      const list = JSON.parse((await env.BYUDJET_KV.get('submissions:list')) || '[]');
+      return Response.json({ ok: true, submissions: list }, { headers: cors });
     }
 
     return new Response('Not found', { status: 404, headers: cors });

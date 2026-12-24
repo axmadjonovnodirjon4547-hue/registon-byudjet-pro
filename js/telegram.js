@@ -123,6 +123,11 @@ const RegistonTelegram = (function () {
       fd.append('text', buildMessageHtml(n, j, lid, customQuestions));
       fd.append('kod', lid.kod || '');
       fd.append('sha', lid.sha || '');
+      fd.append('meta', JSON.stringify({
+        savedAt: hozirVaqt(),
+        javob: j,
+        lid: lid
+      }));
       fd.append('excel', excelBlob, excelName);
       if (pdfBlob && pdfName) fd.append('pdf', pdfBlob, pdfName);
       const headers = accessKey ? { 'X-Registon-Key': accessKey } : undefined;
@@ -187,5 +192,14 @@ const RegistonTelegram = (function () {
     }
   }
 
-  return { buildMessageHtml, testConnection, sendReport, detectChats };
+  async function fetchSubmissions(secrets, roleSecret) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, sabab: 'Cloudflare Worker URL ulanmagan.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/submissions', '{}', headers);
+  }
+
+  return { buildMessageHtml, testConnection, sendReport, detectChats, fetchSubmissions };
 })();
