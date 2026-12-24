@@ -1,0 +1,160 @@
+'use strict';
+
+/* =====================================================================
+   REGISTON BYUDJET PRO — TELEGRAM BOT (EXCEL + XULOSA + PDF) (telegram.js)
+   - Worker proxy rejimida X-Registon-Key himoyasi va inline tugmalar
+   - Qo'shimcha custom savollar ham Telegram xabarga avtomatik qo'shiladi
+   ===================================================================== */
+
+const RegistonTelegram = (function () {
+  const TIMEOUT_MS = 15000;
+
+  function buildMessageHtml(n, j, lid, customQuestions) {
+    const st = STATUSLAR[n.status];
+    const head = (lid.yangilangan ? '♻️ <b>YANGILANGAN BYUDJET</b>' : '💰 <b>YANGI BYUDJET (EXCEL)</b>') +
+      ' · ' + st.belgi + ' <b>' + escapeHtml(st.nom) + '</b>';
+    const lines = [
+      head,
+      '━━━━━━━━━━━━━━━━━━',
+      '🏢 <b>Filial:</b> ' + escapeHtml(lid.filial || 'Dangʻara filiali'),
+      '📅 <b>Oy:</b> ' + escapeHtml(oyNomi(j.oy)),
+      '👤 <b>Masʼul:</b> ' + escapeHtml(lid.ism),
+      '📞 <b>Tel:</b> ' + escapeHtml(lid.telKorinish || ''),
+      '━━━━━━━━━━━━━━━━━━',
+      '👥 Oʻquvchilar: <b>' + formatSon(n.oquvchilar) + ' nafar</b>',
+      '🧾 Oʻrtacha chek: <b>' + formatSon(n.tolov) + ' soʻm</b>',
+      '🟢 Tushum: <b>' + formatSon(n.tushum) + ' soʻm</b>',
+      '🔴 Xarajat: <b>' + formatSon(n.jami) + ' soʻm</b>',
+      '💵 Sof foyda: <b>' + formatSon(n.foyda) + ' soʻm (' + formatFoiz(n.marja) + ')</b>',
+      '━━━━━━━━━━━━━━━━━━'
+    ];
+    if (n.amallar.length) {
+      lines.push('⚠️ <b>Meʼyordan oshgan guruhlar:</b>');
+      n.amallar.forEach(function (g) {
+        lines.push('• ' + escapeHtml(g.qisqa) + ': <b>' + formatFoiz(g.ulush) + '</b> (meʼyor ' + g.meyor + '%) — +' + formatSon(g.ortiqcha));
+      });
+    } else if (n.tushum > 0 && n.jami > 0) {
+      lines.push('✅ Meʼyordan oshgan guruh: <b>yoʻq</b>');
+    }
+    n.ogohlar.forEach(function (o) {
+      lines.push('🔔 ' + escapeHtml(o));
+    });
+    if (j.katta_xarajat === 'ha' && String(j.katta_izoh || '').trim()) {
+      lines.push('📌 <b>Katta xarajat:</b> ' + escapeHtml(String(j.katta_izoh).trim()));
+    }
+    if (Array.isArray(customQuestions) && customQuestions.length && j.customAnswers) {
+      customQuestions.forEach(function (q) {
+        const val = j.customAnswers[q.id];
+        if (val) lines.push('📝 <b>' + escapeHtml(q.label) + ':</b> ' + escapeHtml(String(val)));
+      });
+    }
+    lines.push('');
+    lines.push('🔐 Kod: <code>' + escapeHtml(lid.kod || '—') + '</code>  |  SHA: <code>' + escapeHtml(lid.sha || '—') + '</code>');
+    lines.push('📊 <i>Excel (.xlsx) fayl quyida biriktirilgan 👇</i>');
+    return lines.join('\n');
+  }
+
+  async function postRequest(url, body, extraHeaders) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, TIMEOUT_MS) : null;
+    try {
+      const opts = { method: 'POST', body: body, signal: ctrl ? ctrl.signal : undefined };
+      if (extraHeaders) opts.headers = extraHeaders;
+      const res = await fetch(url, opts);
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      if (res.ok && (!data || data.ok !== false)) return { ok: true, data: data };
+      return { ok: false, sabab: (data && data.sabab) || (data && data.description) || ('HTTP ' + res.status) };
+    } catch (err) {
+      if (err && err.name === 'AbortError') return { ok: false, sabab: 'Server 15 soniyada javob bermadi.' };
+      return { ok: false, sabab: 'Internet yoki tarmoq serverga ulanishni toʻsyapti.' };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function testConnection(secrets) {
+    const token = String((secrets && secrets.botToken) || '').trim();
+    const chatId = String((secrets && secrets.chatId) || '').trim();
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    const accessKey = String((secrets && secrets.accessKey) || '').trim();
+
+    if (proxyUrl) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (accessKey) headers['X-Registon-Key'] = accessKey;
+      const r = await postRequest(proxyUrl.replace(/\/$/, '') + '/ping', JSON.stringify({ test: true }), headers);
+      if (r.ok && r.data) return { ok: true, botName: r.data.botName, message: r.data.message || 'Worker ulandi!' };
+      return r;
+    }
+    if (!token) return { ok: false, sabab: 'Bot Token yoki Worker URL kiritilmagan.' };
+    if (!/^\d+:[A-Za-z0-9_-]{25,}$/.test(token)) return { ok: false, sabab: 'Bot Token formati notoʻgʻri koʻrinmoqda.' };
+
+    try {
+      const res = await fetch('https://api.telegram.org/bot' + token + '/getMe');
+      const data = await res.json();
+      if (!data.ok) return { ok: false, sabab: 'Bot Token rad etildi: ' + (data.description || '') };
+      const botName = '@' + (data.result.username || 'bot');
+      if (chatId) {
+        const fd = new URLSearchParams();
+        fd.append('chat_id', chatId);
+        fd.append('text', '✅ <b>Registon Byudjet Pro</b> muvaffaqiyatli ulandi!\nEndi barcha byudjet javoblari <b>Excel (.xlsx)</b> formatida shu yerga keladi.');
+        fd.append('parse_mode', 'HTML');
+        const r2 = await postRequest('https://api.telegram.org/bot' + token + '/sendMessage', fd);
+        if (!r2.ok) return { ok: false, sabab: 'Bot (' + botName + ') topildi, lekin Chat ID ga yuborib boʻlmadi: ' + r2.sabab };
+        return { ok: true, botName: botName, message: botName + ' guruhga sinov xabari yubordi!' };
+      }
+      return { ok: true, botName: botName, message: botName + ' faol! Endi Chat ID kiriting.' };
+    } catch (_) {
+      return { ok: false, sabab: 'Telegram serveriga ulanib boʻlmadi.' };
+    }
+  }
+
+  async function sendReport(secrets, n, j, lid, excelBlob, excelName, pdfBlob, pdfName, customQuestions) {
+    const token = String((secrets && secrets.botToken) || '').trim();
+    const chatId = String((secrets && secrets.chatId) || '').trim();
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    const accessKey = String((secrets && secrets.accessKey) || '').trim();
+
+    if (proxyUrl) {
+      const fd = new FormData();
+      fd.append('text', buildMessageHtml(n, j, lid, customQuestions));
+      fd.append('kod', lid.kod || '');
+      fd.append('sha', lid.sha || '');
+      fd.append('excel', excelBlob, excelName);
+      if (pdfBlob && pdfName) fd.append('pdf', pdfBlob, pdfName);
+      const headers = accessKey ? { 'X-Registon-Key': accessKey } : undefined;
+      return await postRequest(proxyUrl.replace(/\/$/, '') + '/submit', fd, headers);
+    }
+
+    if (!token || !chatId) {
+      return { ok: false, sabab: 'Sozlamalarda Telegram Bot Token yoki Worker URL kiritilmagan.' };
+    }
+    const base = 'https://api.telegram.org/bot' + token;
+
+    const msgBody = new URLSearchParams();
+    msgBody.append('chat_id', chatId);
+    msgBody.append('text', buildMessageHtml(n, j, lid, customQuestions));
+    msgBody.append('parse_mode', 'HTML');
+    const r1 = await postRequest(base + '/sendMessage', msgBody);
+    if (!r1.ok) return { ok: false, sabab: 'Xabar ketmadi: ' + r1.sabab };
+
+    const fdExcel = new FormData();
+    fdExcel.append('chat_id', chatId);
+    fdExcel.append('document', excelBlob, excelName);
+    fdExcel.append('caption', '📊 ' + (lid.filial || 'Dangʻara filiali') + ' · ' + oyNomi(j.oy) + ' · ' + (lid.kod || '') + ' (Excel 5 varaq)');
+    const r2 = await postRequest(base + '/sendDocument', fdExcel);
+    if (!r2.ok) return { ok: false, sabab: 'Xabar ketdi, lekin Excel ketmadi: ' + r2.sabab };
+
+    if (pdfBlob && pdfName) {
+      const fdPdf = new FormData();
+      fdPdf.append('chat_id', chatId);
+      fdPdf.append('document', pdfBlob, pdfName);
+      fdPdf.append('caption', '📄 Imzolanadigan PDF nusxa · ' + (lid.kod || ''));
+      await postRequest(base + '/sendDocument', fdPdf);
+    }
+
+    return { ok: true };
+  }
+
+  return { buildMessageHtml, testConnection, sendReport };
+})();

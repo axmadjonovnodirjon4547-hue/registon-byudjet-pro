@@ -1,0 +1,13 @@
+{
+  "appId": "uz.registon.byudjetpro",
+  "appName": "Registon Byudjet Pro",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#F6F4F2"
+  }
+}

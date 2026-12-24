@@ -1,0 +1,58 @@
+name: Build Native Apps (Android APK & macOS DMG)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install dependencies and build web dist
+        run: |
+          npm install
+          npm run build:web
+      - name: Add and sync Capacitor Android
+        run: |
+          if [ ! -d "android" ]; then npx cap add android; fi
+          npx cap sync android
+      - name: Build Debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: registon-byudjet-pro-android-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+
+  build-macos-dmg:
+    name: Build macOS Desktop App
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies and build DMG
+        run: |
+          npm install
+          npm run build:web
+          npx electron-builder --mac dmg zip --publish never
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: registon-byudjet-pro-macos
+          path: |
+            dist/*.dmg
+            dist/*.zip
