@@ -17,11 +17,16 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="privacy-curtain" class="privacy-curtain">
-    <div>🔒 Registon Byudjet — Maxfiylik rejimi</div>
+  <div id="privacy-curtain" class="privacy-curtain" hidden>
+    <div>Registon Byudjet — Maxfiylik rejimi</div>
   </div>
   <div id="pin-root"></div>
-  <div id="app" class="app-shell"></div>
+  <div id="app" class="app-shell">
+    <div id="static-fallback" style="max-width:520px;margin:48px auto;padding:28px;background:#fff;border-radius:20px;border:1px solid #e5e0dc;font-family:system-ui,sans-serif;text-align:center;">
+      <h2 style="margin:0 0 10px;color:#E84E10;">Registon Byudjet Pro</h2>
+      <p style="margin:0;color:#5C5C58;font-size:14px;line-height:1.5;">Bu muharrirning oddiy matn koʻrish (Preview) oynasi — unda JavaScript ishlamaydi.<br>Ilovani ochish uchun <strong>Registon Byudjet Mac.command</strong> ni 2 marta bosing yoki brauzerda <strong>http://127.0.0.1:8765</strong> ni oching.</p>
+    </div>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- 100% lokal (offline) kutubxonalar -->
