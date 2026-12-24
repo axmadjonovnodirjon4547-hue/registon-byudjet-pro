@@ -3,7 +3,7 @@
 <style>body{font-family:monospace;padding:24px;background:#fff;color:#111;font-size:15px;line-height:1.6;}</style>
 </head>
 <body>
-<pre id="out">RUNNING...</pre>
+<pre id="out">STARTING...</pre>
 <script src="../vendor/exceljs.min.js"></script>
 <script src="../vendor/jspdf.umd.min.js"></script>
 <script src="../js/engine.js"></script>
@@ -15,7 +15,9 @@
 <script src="../js/telegram.js"></script>
 <script>
 (async function () {
+  const outEl = document.getElementById('out');
   const log = [];
+  const flush = (line) => { log.push(line); outEl.textContent = log.join('\n'); };
   try {
     const j = {
       oy: '2027-01', oquvchilar: 300, tolov: 500000,
@@ -28,40 +30,39 @@
     };
     const lid = { filial: "Dangʻara filiali", ism: "Nodirbek", telKorinish: "+998 90 990 27 00", kod: "BUD-2701-1234", sha: "ABCD1234", sana: "24.12.2026" };
     const n = hisobla(j);
-    log.push("1. hisobla OK: status=" + n.status + " jami=" + n.jami);
+    flush("1. hisobla OK: status=" + n.status + " jami=" + n.jami);
 
     const ai = RegistonAI.localDeepAnalysis(n, j, lid);
-    log.push("2. RegistonAI OK: score=" + ai.score + "/100 insights=" + ai.insights.length);
+    flush("2. RegistonAI OK: score=" + ai.score + "/100 insights=" + ai.insights.length);
 
     const xlsxBlob = await RegistonExcel.generateBlob(n, j, lid);
-    log.push("3. ExcelBlob OK: size=" + xlsxBlob.size);
+    flush("3. ExcelBlob OK: size=" + xlsxBlob.size);
 
     const archBlob = await RegistonExcel.generateArchiveBlob([{ javob: j, lid: lid, meyorlar: {} }]);
-    log.push("4. ArchiveExcelBlob OK: size=" + archBlob.size);
+    flush("4. ArchiveExcelBlob OK: size=" + archBlob.size);
 
     const pdfBlob = await RegistonPdf.generateBlob(n, j, lid);
-    log.push("5. PdfBlob OK: size=" + pdfBlob.size);
+    flush("5. PdfBlob OK: size=" + pdfBlob.size);
 
     const msg = RegistonTelegram.buildMessageHtml(n, j, lid, [{ id: 'q_1', label: 'Qoʻshimcha' }]);
-    log.push("6. TelegramHTML OK: len=" + msg.length);
+    flush("6. TelegramHTML OK: len=" + msg.length);
 
     await RegistonSecurity.setupPin('1234', { botToken: 'TEST:TOKEN', chatId: '12345' }, 'boss');
     const v = await RegistonSecurity.verifyPin('1234', 'boss');
     const sec = await RegistonSecurity.loadSecrets('1234');
     RegistonSecurity.wipeAll();
-    log.push("7. Security AES-GCM OK: verified=" + v.ok + " tokenMatch=" + (sec.botToken === 'TEST:TOKEN'));
+    flush("7. Security AES-GCM OK: verified=" + v.ok + " tokenMatch=" + (sec.botToken === 'TEST:TOKEN'));
 
-    const u = await RegistonAuth.registerUser({ firstName: 'Ali', lastName: 'Valiyev', phone: '901234567', password: 'secret', role: 'user' });
+    await RegistonAuth.registerUser({ firstName: 'Ali', lastName: 'Valiyev', phone: '901234567', password: 'secret', role: 'user' });
     const loginOk = await RegistonAuth.loginWithPassword('901234567', 'secret', 'user');
     const loginBad = await RegistonAuth.loginWithPassword('901234567', 'wrong', 'user');
     localStorage.clear();
-    log.push("8. Auth Login/Hash OK: ok=" + loginOk.ok + " badRejected=" + (!loginBad.ok));
+    flush("8. Auth Login/Hash OK: ok=" + loginOk.ok + " badRejected=" + (!loginBad.ok));
 
-    log.push("AUDIT_PASS");
+    flush("AUDIT_PASS");
   } catch (err) {
-    log.push("AUDIT_FAIL: " + (err && err.stack ? err.stack : err));
+    flush("AUDIT_FAIL: " + (err && err.stack ? err.stack : err));
   }
-  document.getElementById('out').textContent = log.join('\n');
 })();
 </script>
 </body></html>
