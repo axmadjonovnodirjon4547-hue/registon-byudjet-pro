@@ -87,6 +87,24 @@ const RegistonAI = (function () {
       insights.push('Cash Flow (ДДС): oy boshidagi majburiy toʻlov yuklamasi ' + formatFoiz(n.cashGapXavfi) + ' — kassa oqimi barqaror.');
     }
 
+    // 7. Grant / Olimpiada va Chegirma ta'siri (+ yoki - tahlil)
+    if (n.grantSoni > 0 || n.grantJamiXarajat > 0) {
+      insights.push(
+        'Grant loyihasi (' + (n.grantFan || 'Fan') + '): Jami aktiv ' + n.jamiAktivOquvchi + ' nafar (' + n.oquvchilar + ' pulli + ' + n.grantSoni +
+        ' bepul grant). Grantdan kassa tushumi 0, ustoz oyligi xarajati (' + n.grantUstozFoiz + '%) ' + formatMlnSom(n.grantUstozXarajat) +
+        (n.grantLoyihaXarajat > 0 ? ' + loyiha xarajati ' + formatMlnSom(n.grantLoyihaXarajat) : '') + '.'
+      );
+      risks.push(
+        'Grant joriy oyda sof foydani ' + formatMlnSom(-n.grantJamiXarajat) + ' ga kamaytiradi (aktiv oʻsgani bilan tushum oʻzgarmaydi).'
+      );
+      if (n.grantQoplashOquvchi > 0) {
+        actions.push('Grant zararini qoplash uchun keyingi oyda kamida ' + n.grantQoplashOquvchi + ' nafar pulli oʻquvchini saqlab qolish shart.');
+      }
+    }
+    if (n.chegirmaSumma > 0) {
+      insights.push('Chegirma taʼsiri: ' + n.chegirmaSoni + ' nafar oʻquvchiga ' + n.chegirmaFoiz + '% chegirma berilgan — real tushum ' + formatMlnSom(n.chegirmaSumma) + ' ga kamaydi.');
+    }
+
     score = Math.max(5, Math.min(100, score));
     const orgPrefix = lid.korxona ? (lid.korxona + ' — ') : '';
     return {
@@ -107,7 +125,9 @@ const RegistonAI = (function () {
 
     return 'Siz tajribali moliya direktori va biznes maslahatchisisiz. Oʻzbek tilida loʻnda, faktlarga asoslangan (suvli gaplarsiz!) tahlil va amaliy maslahat bering.\n\n' +
       'Korxona: ' + (lid.korxona || 'Registon Oʻquv Markazi') + ' | Filial: ' + (lid.filial || 'Filial') + ' | Oy: ' + oyNomi(j.oy) + '\n' +
-      'Oʻquvchilar: ' + n.oquvchilar + ' nafar (Zararsizlik / Break-even: ' + n.zararsizlikOquvchi + ' nafar) | Oʻrtacha chek: ' + formatSon(n.tolov) + ' soʻm\n' +
+      'Oʻquvchilar: ' + n.oquvchilar + ' nafar pulli' + (n.grantSoni ? (' + ' + n.grantSoni + ' nafar bepul grant (Jami aktiv: ' + n.jamiAktivOquvchi + ')') : '') + ' (Break-even: ' + n.zararsizlikOquvchi + ' nafar) | Chek: ' + formatSon(n.tolov) + ' soʻm' +
+      (n.chegirmaSumma ? ' | Chegirma: -' + formatSon(n.chegirmaSumma) + ' soʻm' : '') +
+      (n.grantJamiXarajat ? ' | Grant xarajati (' + (n.grantFan || 'Fan') + '): ' + formatSon(n.grantJamiXarajat) + ' soʻm' : '') + '\n' +
       'P&L: Tushum ' + formatSon(n.tushum) + ' | Xarajat ' + formatSon(n.jami) + ' | Sof foyda ' + formatSon(n.foyda) + ' (' + formatFoiz(n.marja) + ') | Cash Flow oy boshi yuklamasi: ' + formatFoiz(n.cashGapXavfi) + '\n' +
       'Status: ' + STATUSLAR[n.status].nom + '\n' +
       'Guruhlar: ' + grps + '\n' +

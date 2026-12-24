@@ -107,6 +107,30 @@ assert.equal(board[0].rank, 1);
 assert.equal(board[0].coins, 100); // 20 + 50 (yashil) + 30 (tasdiq)
 assert.equal(board[1].coins, 20);  // 20 (qizil)
 
+// 8. Grant & Chegirma loyihasi (IELTS 30 grant * 520 000 * 30% = 4 680 000 so'm xarajat; aktiv o'sadi, tushum o'zgarmaydi)
+const grantRes = eng.hisobla({
+  oquvchilar: 500,
+  tolov: 520000,
+  grantFan: 'IELTS',
+  grantSoni: 30,
+  grantNarx: 520000,
+  grantUstozFoiz: 30,
+  arenda: 18460000,
+  gaz: 1200000,
+  terminal: 250000,
+  media_avans: 1500000
+});
+assert.equal(grantRes.jamiAktivOquvchi, 530, 'Jami aktiv 500 + 30 = 530 boʻlishi kerak');
+assert.equal(grantRes.tushum, 260000000, 'Grant tushumni koʻpaytirmasligi kerak');
+assert.equal(grantRes.grantUstozXarajat, 4680000, '30 ta IELTS grant * 520 000 * 30% = 4 680 000');
+assert.equal(grantRes.jami, 18460000 + 1200000 + 250000 + 1500000 + 4680000);
+
+const chegRes = eng.hisobla({ oquvchilar: 100, tolov: 500000, chegirmaSoni: 20, chegirmaFoiz: 25 });
+assert.equal(chegRes.chegirmaSumma, 2500000);
+assert.equal(chegRes.tushum, 47500000);
+
+console.log('✅ ALL CORE, GRANT & CHEGIRMA TESTS PASSED!');
+
 console.log('✅ ALL TESTS PASSED!');
 console.log('   Scenario A:', resA.status.toUpperCase(), '| Marja:', resA.marja.toFixed(1) + '%', '| Foyda:', eng.formatSom(resA.foyda));
 console.log('   Scenario B:', resB.status.toUpperCase(), '| Marja:', resB.marja.toFixed(1) + '%', '| Ogohlar:', resB.ogohlar.length);

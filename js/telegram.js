@@ -22,10 +22,10 @@ const RegistonTelegram = (function () {
       '👤 <b>Masʼul:</b> ' + escapeHtml(lid.ism),
       '📞 <b>Tel:</b> ' + escapeHtml(lid.telKorinish || ''),
       '━━━━━━━━━━━━━━━━━━',
-      '👥 Oʻquvchilar: <b>' + formatSon(n.oquvchilar) + ' nafar</b>',
-      '🧾 Oʻrtacha chek: <b>' + formatSon(n.tolov) + ' soʻm</b>',
-      '🟢 Tushum: <b>' + formatSon(n.tushum) + ' soʻm</b>',
-      '🔴 Xarajat: <b>' + formatSon(n.jami) + ' soʻm</b>',
+      '👥 Oʻquvchilar: <b>' + formatSon(n.oquvchilar) + ' nafar' + (n.grantSoni ? (' (+' + n.grantSoni + ' grant = ' + n.jamiAktivOquvchi + ' aktiv)') : '') + '</b>',
+      '🧾 Oʻrtacha chek: <b>' + formatSon(n.tolov) + ' soʻm</b>' + (n.chegirmaSumma ? (' (Chegirma: -' + formatSon(n.chegirmaSumma) + ')') : ''),
+      '🟢 Real Tushum: <b>' + formatSon(n.tushum) + ' soʻm</b>',
+      '🔴 Jami Xarajat: <b>' + formatSon(n.jami) + ' soʻm</b>' + (n.grantJamiXarajat ? (' (Grant ustoz: +' + formatSon(n.grantUstozXarajat) + ')') : ''),
       '💵 Sof foyda: <b>' + formatSon(n.foyda) + ' soʻm (' + formatFoiz(n.marja) + ')</b>',
       '━━━━━━━━━━━━━━━━━━'
     ];
@@ -255,5 +255,44 @@ const RegistonTelegram = (function () {
     return await postRequest(proxyUrl.replace(/\/$/, '') + '/leaderboard', '{}', headers);
   }
 
-  return { buildMessageHtml, testConnection, sendReport, detectChats, fetchSubmissions, fetchGlobalConfig, saveGlobalConfig, setupWebhook, verifyRoleAuth, reviewSubmission, fetchLeaderboard };
+  async function sendComment(secrets, payload) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, error: 'Proxy URL topilmadi.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/send-comment', JSON.stringify(payload || {}), headers);
+  }
+
+  async function fetchComments(secrets, roleSecret) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, error: 'Proxy URL topilmadi.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/comments', '{}', headers);
+  }
+
+  async function fetchMyComments(secrets, authorKey) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, error: 'Proxy URL topilmadi.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/my-comments', JSON.stringify({ authorKey: authorKey || '' }), headers);
+  }
+
+  async function replyComment(secrets, roleSecret, payload) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, error: 'Proxy URL topilmadi.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/reply-comment', JSON.stringify(payload || {}), headers);
+  }
+
+  return {
+    buildMessageHtml, testConnection, sendReport, detectChats,
+    fetchSubmissions, fetchGlobalConfig, saveGlobalConfig, setupWebhook,
+    verifyRoleAuth, reviewSubmission, fetchLeaderboard,
+    sendComment, fetchComments, fetchMyComments, replyComment
+  };
 })();

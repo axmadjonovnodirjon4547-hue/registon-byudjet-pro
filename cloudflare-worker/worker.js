@@ -512,6 +512,148 @@ export default {
       return Response.json({ ok: true, leaderboard: board }, { headers: cors });
     }
 
+    // 14. FOYDALANUVCHI IZOHI / MUAMMOSINI ADMIN VA BOSSGA YUBORISH
+    if (url.pathname === '/send-comment') {
+      const body = await request.json().catch(() => ({}));
+      const text = String(body.text || '').trim().slice(0, 800);
+      if (text.length < 2) {
+        return Response.json({ ok: false, sabab: 'Izoh kamida 2 ta belgi boʻlishi kerak.' }, { status: 400, headers: cors });
+      }
+      const author = String(body.author || 'Xodim').trim().slice(0, 60) || 'Xodim';
+      const rawPhone = String(body.phone || '').replace(/\D/g, '').slice(-9);
+      const authorKey = rawPhone.length >= 7 ? rawPhone : author.toLowerCase();
+      const korxona = String(body.korxona || '').trim().slice(0, 60);
+      const filial = String(body.filial || '').trim().slice(0, 60);
+      const role = body.role === 'admin' ? 'admin' : (body.role === 'boss' ? 'boss' : 'user');
+      const phoneMask = rawPhone.length >= 4 ? ('+998 ** *** ' + rawPhone.slice(-4)) : '';
+      const comment = {
+        id: 'cmt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        author,
+        phoneMask,
+        authorKey,
+        korxona,
+        filial,
+        role,
+        text,
+        status: 'open',
+        reply: '',
+        repliedBy: '',
+        createdAt: new Date().toISOString(),
+        repliedAt: ''
+      };
+
+      if (env.BYUDJET_KV) {
+        const list = JSON.parse((await env.BYUDJET_KV.get('comments:list')) || '[]');
+        list.unshift(comment);
+        await env.BYUDJET_KV.put('comments:list', JSON.stringify(list.slice(0, 200)));
+      }
+
+      if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+        const loc = [korxona, filial].filter(Boolean).join(' · ') || 'Filial kiritilmagan';
+        const roleLabel = role === 'admin' ? 'Admin' : (role === 'boss' ? 'Boss' : 'Xodim');
+        const msg =
+          `💬 <b>YANGI IZOH / MUROJAAT</b>\n` +
+          `👤 Kimdan: <b>${esc(author)}</b> (${roleLabel})\n` +
+          (phoneMask ? `📞 Tel: ${esc(phoneMask)}\n` : '') +
+          `🏢 Manzil: ${esc(loc)}\n` +
+          `📝 Xabar: ${esc(text)}\n` +
+          `🆔 <code>${esc(comment.id)}</code>`;
+        await fetch(`${botBase}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML' })
+        }).catch(() => {});
+      }
+
+      return Response.json({
+        ok: true,
+        comment: {
+          id: comment.id, author: comment.author, korxona: comment.korxona, filial: comment.filial,
+          role: comment.role, text: comment.text, status: comment.status, reply: '', repliedBy: '',
+          createdAt: comment.createdAt, repliedAt: ''
+        }
+      }, { headers: cors });
+    }
+
+    // 15. ADMIN / BOSS UCHUN BARCHA IZOHLARNI OLISH
+    if (url.pathname === '/comments') {
+      if (!env.BOSS_PASSWORD && !env.ADMIN_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Serverda parol oʻrnatilmagan.' }, { status: 403, headers: cors });
+      }
+      const roleSecret = request.headers.get('X-Role-Secret') || '';
+      const validBoss = env.BOSS_PASSWORD && roleSecret === env.BOSS_PASSWORD;
+      const validAdmin = env.ADMIN_PASSWORD && roleSecret === env.ADMIN_PASSWORD;
+      if (!validBoss && !validAdmin) {
+        return Response.json({ ok: false, sabab: 'Admin yoki Boss paroli notoʻgʻri.' }, { status: 403, headers: cors });
+      }
+      if (!env.BYUDJET_KV) return Response.json({ ok: true, comments: [] }, { headers: cors });
+      const list = JSON.parse((await env.BYUDJET_KV.get('comments:list')) || '[]');
+      return Response.json({ ok: true, comments: list }, { headers: cors });
+    }
+
+    // 16. XODIM OʻZ MUROJAATLARI VA ADMIN JAVOBINI KOʻRISHI
+    if (url.pathname === '/my-comments') {
+      const body = await request.json().catch(() => ({}));
+      const raw = String(body.authorKey || '').trim();
+      const digits = raw.replace(/\D/g, '').slice(-9);
+      const key = digits.length >= 7 ? digits : raw.toLowerCase();
+      if (key.length < 2) return Response.json({ ok: true, comments: [] }, { headers: cors });
+      if (!env.BYUDJET_KV) return Response.json({ ok: true, comments: [] }, { headers: cors });
+      const list = JSON.parse((await env.BYUDJET_KV.get('comments:list')) || '[]');
+      const mine = list
+        .filter((c) => c.authorKey === key)
+        .map((c) => ({
+          id: c.id, author: c.author, korxona: c.korxona, filial: c.filial, role: c.role,
+          text: c.text, status: c.status, reply: c.reply || '', repliedBy: c.repliedBy || '',
+          createdAt: c.createdAt, repliedAt: c.repliedAt || ''
+        }));
+      return Response.json({ ok: true, comments: mine }, { headers: cors });
+    }
+
+    // 17. ADMIN / BOSS IZOHGA JAVOB YOZISHI
+    if (url.pathname === '/reply-comment') {
+      if (!env.BOSS_PASSWORD && !env.ADMIN_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Serverda parol oʻrnatilmagan.' }, { status: 403, headers: cors });
+      }
+      const roleSecret = request.headers.get('X-Role-Secret') || '';
+      const validBoss = env.BOSS_PASSWORD && roleSecret === env.BOSS_PASSWORD;
+      const validAdmin = env.ADMIN_PASSWORD && roleSecret === env.ADMIN_PASSWORD;
+      if (!validBoss && !validAdmin) {
+        return Response.json({ ok: false, sabab: 'Admin yoki Boss paroli notoʻgʻri.' }, { status: 403, headers: cors });
+      }
+      if (!env.BYUDJET_KV) {
+        return Response.json({ ok: false, sabab: 'BYUDJET_KV ulanmagan.' }, { status: 400, headers: cors });
+      }
+      const body = await request.json().catch(() => ({}));
+      const id = String(body.id || '').trim().slice(0, 60);
+      const reply = String(body.reply || '').trim().slice(0, 600);
+      const reviewer = String(body.reviewer || (validBoss ? 'Boss' : 'Admin')).trim().slice(0, 60);
+      if (reply.length < 2) {
+        return Response.json({ ok: false, sabab: 'Javob matni kamida 2 ta belgi boʻlsin.' }, { status: 400, headers: cors });
+      }
+      const list = JSON.parse((await env.BYUDJET_KV.get('comments:list')) || '[]');
+      const item = list.find((c) => c.id === id);
+      if (!item) return Response.json({ ok: false, sabab: 'Murojaat topilmadi.' }, { status: 404, headers: cors });
+      item.reply = reply;
+      item.repliedBy = reviewer;
+      item.status = 'answered';
+      item.repliedAt = new Date().toISOString();
+      await env.BYUDJET_KV.put('comments:list', JSON.stringify(list));
+
+      if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+        const msg =
+          `↩️ <b>IZOHGA JAVOB BERILDI</b> (${esc(reviewer)})\n` +
+          `👤 Murojaatchi: ${esc(item.author)}\n` +
+          `💬 Javob: ${esc(reply)}`;
+        await fetch(`${botBase}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML' })
+        }).catch(() => {});
+      }
+      return Response.json({ ok: true, comment: item }, { headers: cors });
+    }
+
     return new Response('Not found', { status: 404, headers: cors });
   }
 };

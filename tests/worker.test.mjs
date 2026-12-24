@@ -195,4 +195,41 @@ assert.equal(dLb.ok, true);
 assert.equal(dLb.leaderboard.length, 1);
 assert.ok(!('tel' in dLb.leaderboard[0]), 'Leaderboard telefon raqamni ochiq chiqarmasligi kerak');
 
-console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (22 assertions)!');;
+// 7. Foydalanuvchi izoh yuborishi, Admin/Boss o'qishi va javob yozishi
+const rCmtSend = await worker.fetch(new Request('https://w.dev/send-comment', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77' },
+  body: JSON.stringify({ author: 'Ali', phone: '901112233', filial: 'Yaypan', role: 'user', text: 'PDF tugmasi qotib qoldi' })
+}), envWithAdmin);
+assert.equal(rCmtSend.status, 200);
+const dCmt = await rCmtSend.json();
+assert.equal(dCmt.ok, true);
+const cmtId = dCmt.comment.id;
+
+const rCmtNoAuth = await worker.fetch(new Request('https://w.dev/comments', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77' }
+}), envWithAdmin);
+assert.equal(rCmtNoAuth.status, 403);
+
+const rCmtReply = await worker.fetch(new Request('https://w.dev/reply-comment', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'ADMIN_PASS_55' },
+  body: JSON.stringify({ id: cmtId, reply: 'Yangilandi, qayta urinib koʻring', reviewer: 'Aziza Admin' })
+}), envWithAdmin);
+assert.equal(rCmtReply.status, 200);
+const dCmtRep = await rCmtReply.json();
+assert.equal(dCmtRep.ok, true);
+assert.equal(dCmtRep.comment.status, 'answered');
+
+const rMyCmt = await worker.fetch(new Request('https://w.dev/my-comments', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77' },
+  body: JSON.stringify({ authorKey: '901112233' })
+}), envWithAdmin);
+const dMyCmt = await rMyCmt.json();
+assert.equal(dMyCmt.ok, true);
+assert.equal(dMyCmt.comments.length, 1);
+assert.equal(dMyCmt.comments[0].reply, 'Yangilandi, qayta urinib koʻring');
+
+console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (27 assertions)!');;

@@ -97,10 +97,10 @@ const RegistonPdf = (function () {
     doc.text('Masʼul: ' + (lid.ism || '-') + '   |   Tel: ' + (lid.telKorinish || '-') + '   |   Sana: ' + (lid.sana || bugun()), 14, 51);
 
     const kpis = [
-      ['Oʻquvchilar', formatSon(n.oquvchilar) + ' nafar'],
-      ['Oʻrtacha chek', formatSon(n.tolov) + ' soʻm'],
-      ['Tushum', formatSon(n.tushum) + ' soʻm'],
-      ['Jami xarajat', formatSon(n.jami) + ' soʻm'],
+      ['Oʻquvchilar (pulli)', formatSon(n.oquvchilar) + (n.grantSoni ? (' + ' + n.grantSoni + ' grant = ' + n.jamiAktivOquvchi + ' aktiv') : ' nafar')],
+      ['Oʻrtacha chek', formatSon(n.tolov) + (n.chegirmaSumma ? (' (Chegirma: -' + formatSon(n.chegirmaSumma) + ')') : ' soʻm')],
+      ['Real Tushum', formatSon(n.tushum) + ' soʻm'],
+      ['Jami xarajat' + (n.grantJamiXarajat ? ' (Grant bilan)' : ''), formatSon(n.jami) + ' soʻm'],
       ['Sof foyda', formatSon(n.foyda) + ' soʻm']
     ];
     let y = 62;

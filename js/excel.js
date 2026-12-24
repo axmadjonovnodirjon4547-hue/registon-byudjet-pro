@@ -114,12 +114,12 @@ const RegistonExcel = (function () {
     styleHeaderRow(finHead, ORANGE);
 
     const finData = [
-      ['Rejadagi faol oʻquvchilar', n.oquvchilar, null, 'nafar', '#,##0'],
+      ['Pulli oʻquvchilar', n.oquvchilar, null, n.grantSoni ? ('Jami aktiv: ' + n.jamiAktivOquvchi + ' (Grant: +' + n.grantSoni + ')') : 'nafar', '#,##0'],
       ['Oʻrtacha oylik toʻlov (chek)', n.tolov, null, 'soʻm / oʻquvchi', '#,##0'],
-      ['Reja TUSHUM', n.tushum, 1, '100% asos', '#,##0'],
-      ['Jami XARAJAT', n.jami, n.tushum > 0 ? n.jami / n.tushum : null, '28 ta modda jami', '#,##0'],
+      ['Reja TUSHUM (real kassa)', n.tushum, 1, n.chegirmaSumma ? ('Chegirma ayirildi: -' + formatSon(n.chegirmaSumma)) : '100% asos', '#,##0'],
+      ['Jami XARAJAT', n.jami, n.tushum > 0 ? n.jami / n.tushum : null, n.moddalar.length + ' ta modda' + (n.grantJamiXarajat ? ' (Grant bilan)' : ''), '#,##0'],
       ['Reja SOF FOYDA', n.foyda, n.marja !== null ? n.marja / 100 : null, 'Maqsad: marja ≥ 25%', '#,##0'],
-      ['Oʻqituvchi oylik + avans', n.oqituvchi, n.oqituvchiUlush !== null ? n.oqituvchiUlush / 100 : null, 'Meʼyor: 30% (' + formatSon(n.oqituvchiReja) + ')', '#,##0'],
+      ['Oʻqituvchi oylik + avans', n.oqituvchi, n.oqituvchiUlush !== null ? n.oqituvchiUlush / 100 : null, 'Meʼyor: 30% (' + formatSon(n.oqituvchiReja) + ')' + (n.grantUstozXarajat ? ' · Grant: +' + formatSon(n.grantUstozXarajat) : ''), '#,##0'],
       ['Ijtimoiy soliq', n.soliq, n.tushum > 0 ? n.soliq / n.tushum : null, 'Rasmiy xodimlar boʻyicha', '#,##0']
     ];
     finData.forEach(function (fd, idx) {
@@ -228,7 +228,7 @@ const RegistonExcel = (function () {
     /* ----- 3-VARAQ: BATAFSIL MODDALAR ----- */
     const ws3 = wb.addWorksheet('Batafsil Moddalar');
     ws3.columns = [{ width: 6 }, { width: 22 }, { width: 28 }, { width: 18 }, { width: 12 }, { width: 42 }];
-    applyBanner(ws3, 'BARCHA 28 TA XARAJAT MODDASI', metaSub, 'F');
+    applyBanner(ws3, 'BARCHA ' + n.moddalar.length + ' TA XARAJAT MODDASI', metaSub, 'F');
     const mHead = ws3.addRow(['№', 'Guruh', 'Modda nomi', 'Summa (soʻm)', 'Ulush %', 'Izoh']);
     styleHeaderRow(mHead, ORANGE);
 

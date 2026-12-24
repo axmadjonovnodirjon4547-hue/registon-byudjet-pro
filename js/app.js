@@ -35,6 +35,7 @@ const ICONS = {
   crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h20L20 7l-4 5-4-7-4 7-4-5-2 11z"/></svg>',
   coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.1 1.3-2 3-2s3 .9 3 2-1.3 2-3 2-3 .9-3 2 1.3 2 3 2 3-.9 3-2"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
   registonBook: '<svg viewBox="0 0 90 68" fill="none" aria-hidden="true"><path d="M0 37 V23 C0 14 9 9 20 10 C30 11 35 19 37 32 L37 44 C26 33 11 33 0 37 Z" fill="currentColor"/><path d="M39 44 V31 C40 17 48 11 63 10 C75 9 83 6 89 0 C89 19 79 29 63 32 C51 34 44 38 39 44 Z" fill="currentColor"/><rect x="0" y="48" width="79" height="18" fill="currentColor"/></svg>'
 };
 
@@ -87,6 +88,7 @@ const state = {
     '3-oʻrin: Maxsus tashakkurnoma va nishon'
   ],
   serverLeaderboard: null,
+  comments: [],
   whatIf: { dStudents: 0, dPrice: 0, dCostPct: 0 },
   authMode: 'register', // 'register' | 'login'
   otpSent: false,
@@ -163,6 +165,7 @@ function saveState() {
       archive: state.archive,
       userWorkerUrl: state.userWorkerUrl,
       coinRewards: state.coinRewards,
+      comments: state.comments.slice(0, 100),
       configUpdatedAt: state.configUpdatedAt || ''
     }));
   } catch (_) {}
@@ -196,6 +199,7 @@ function loadState() {
         if (Array.isArray(data.archive)) state.archive = data.archive;
         if (data.userWorkerUrl || data.staffWorkerUrl) state.userWorkerUrl = data.userWorkerUrl || data.staffWorkerUrl;
         if (Array.isArray(data.coinRewards) && data.coinRewards.length) state.coinRewards = data.coinRewards;
+        if (Array.isArray(data.comments)) state.comments = data.comments;
         if (data.configUpdatedAt) state.configUpdatedAt = data.configUpdatedAt;
         if (data.role === 'user' || data.cabinet === 'staff') state.role = 'user';
         else if (data.role === 'admin') state.role = 'admin';
@@ -363,7 +367,7 @@ function render() {
 
   const navItems = getNavForRole(role);
   const allowedIds = navItems.map(function (i) { return i.id; });
-  if (state.view !== 'wizard' && state.view !== 'result' && state.view !== 'auth' && state.view !== 'profiles' && allowedIds.indexOf(state.view) === -1) {
+  if (state.view !== 'wizard' && state.view !== 'result' && state.view !== 'auth' && state.view !== 'profiles' && state.view !== 'comments' && allowedIds.indexOf(state.view) === -1) {
     state.view = navItems[0].id;
   }
 
@@ -386,6 +390,10 @@ function render() {
   else if (state.view === 'archive') contentHtml = viewArchive();
   else if (state.view === 'settings') contentHtml = viewSettings();
   else if (state.view === 'profiles') contentHtml = viewProfiles();
+  else if (state.view === 'comments') contentHtml = viewComments();
+
+  const openCmtCnt = (state.comments || []).filter(function (c) { return c.status !== 'answered'; }).length;
+  const cmtBtnLabel = role === 'user' ? 'Izoh / Muammo' : ('Murojaatlar' + (openCmtCnt ? ' (' + openCmtCnt + ')' : ''));
 
   const curProf = activeProfileData();
   const profPill = curProf
@@ -400,6 +408,7 @@ function render() {
     profPill +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span class="role-pill ' + rm.badgeClass + '">' + rm.icon.replace('<svg ', '<svg aria-hidden="true" ') + escapeHtml(rm.label) + '</span><span class="muted" style="font-size:11px;font-weight:700;">Faol</span></div>' +
     (role === 'boss' ? '<div class="sec-pill' + (tgOn ? ' on' : '') + '"><span style="display:inline-flex;align-items:center;gap:6px;">' + ICONS.bot.replace('<svg ', '<svg width="14" height="14" ') + ' Telegram Bot</span><span>' + (tgOn ? 'Ulangan' : 'Sozlanmagan') + '</span></div>' : '') +
+    '<button type="button" class="btn btn-soft" style="min-height:40px;font-size:12px;" data-nav="comments">' + ICONS.chat + ' ' + cmtBtnLabel + '</button>' +
     (!urlLocked ? '<button type="button" class="btn btn-soft" style="min-height:40px;font-size:12px;" data-nav="profiles">' + ICONS.lock + ' Profil & Kabinet</button>' : '') +
     '<div class="muted" style="font-size:11px;text-align:center;margin-top:4px;">@registan_dangara · 90 990 27 00</div>' +
   '</div>';
@@ -423,6 +432,7 @@ function render() {
         '<img src="assets/logo.png" alt="Registon">' +
         '<div style="display:flex;gap:8px;align-items:center;">' +
           '<span class="role-pill ' + rm.badgeClass + '">' + escapeHtml(rm.label) + '</span>' +
+          '<button type="button" class="icon-chip" data-nav="comments" aria-label="Izoh va murojaat">' + ICONS.chat + '</button>' +
           (!urlLocked ? '<button type="button" class="icon-chip" data-nav="profiles" aria-label="Profillar">' + ICONS.lock + '</button>' : '') +
         '</div>' +
       '</header>' +
@@ -723,7 +733,7 @@ function viewForma() {
       '</div>' +
       '<p id="forma-err" class="err-text hidden" role="alert"></p>' +
       '<div class="wizard-foot">' +
-        (isUser ? '<button type="button" class="btn btn-soft" data-action="start-new">Tozalash</button>' : '<button type="button" class="btn btn-soft" data-nav="home">Bekor qilish</button>') +
+        (isUser ? '<button type="button" class="btn btn-soft" data-action="start-new">Bekor qilish / Tozalash</button>' : '<button type="button" class="btn btn-soft" data-nav="home">Bekor qilish</button>') +
         '<button type="button" class="btn btn-primary" data-action="forma-next">' + total + ' savolni boshlash</button>' +
       '</div>' +
     '</div>';
@@ -773,7 +783,36 @@ function viewWizard() {
       }).join('') + '</select></div></div>';
   } else if (wk.tur === 'son') {
     body = moneyFieldHtml(wk.id, wk.yorliq, '', wk.birlik);
-    if (wk.tushum) body += '<div id="live-tushum" class="live-banner"></div>';
+    if (wk.tushum) {
+      const pctVal = function (val, def) {
+        if (val === undefined || val === null || val === '') return def === undefined ? '' : String(def);
+        return String(val);
+      };
+      const gf = j.grantFan || '';
+      const gnStr = j.grantNarx ? formatSon(j.grantNarx) : '';
+      const gsStr = j.grantSoni ? formatSon(j.grantSoni) : '';
+      const guPct = pctVal(j.grantUstozFoiz, 30);
+      const glStr = j.grantLoyihaXarajat ? formatSon(j.grantLoyihaXarajat) : '';
+      const csStr = j.chegirmaSoni ? formatSon(j.chegirmaSoni) : '';
+      const cfPct = pctVal(j.chegirmaFoiz, '');
+      const hasProj = !!(gf || j.grantSoni || j.chegirmaSoni || j.grantLoyihaXarajat);
+
+      body += '<div id="live-tushum" class="live-banner"></div>' +
+        '<details style="margin-top:16px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--border-strong);background:var(--surface-alt);"' + (hasProj ? ' open' : '') + '>' +
+          '<summary style="cursor:pointer;font-size:14px;font-weight:800;color:var(--ink);">Grant loyihasi (IELTS / Fan) va Chegirmali oʻquvchilar (ixtiyoriy)</summary>' +
+          '<p class="muted" style="margin:6px 0 12px;font-size:12px;">Bepul grantlar aktiv oʻquvchi sonini oshiradi, lekin real tushum kirmaydi — ustozga 30% oylik avtomatik xarajatga qoʻshiladi.</p>' +
+          '<div class="two-col" style="gap:10px;">' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantFan">Grant / Olimpiada fani</label><div class="input-box"><input id="inp-grantFan" list="dl-grant-fan" type="text" placeholder="Masalan: IELTS, Matematika, Ona tili" value="' + escapeHtml(gf) + '"></div><datalist id="dl-grant-fan"><option value="IELTS"><option value="Ingliz tili"><option value="Matematika"><option value="Ona tili"><option value="Rus tili"><option value="Arab tili"><option value="Olimpiada"></datalist></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantNarx">Shu kurs narxi (1 oy)</label><div class="input-box has-unit"><input id="inp-grantNarx" data-num="grantNarx" type="text" inputmode="numeric" placeholder="520 000" value="' + escapeHtml(gnStr) + '"><span class="input-unit">soʻm</span></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantSoni">Bepul grant oʻquvchilar soni</label><div class="input-box has-unit"><input id="inp-grantSoni" data-num="grantSoni" type="text" inputmode="numeric" placeholder="30" value="' + escapeHtml(gsStr) + '"><span class="input-unit">nafar</span></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantUstozFoiz">Grantda ustoz ulushi (%)</label><div class="input-box has-unit"><input id="inp-grantUstozFoiz" data-num-pct="grantUstozFoiz" type="number" min="0" max="100" value="' + escapeHtml(guPct) + '"><span class="input-unit">%</span></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaSoni">Chegirmali oʻquvchilar soni (pulli ichidan)</label><div class="input-box has-unit"><input id="inp-chegirmaSoni" data-num="chegirmaSoni" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(csStr) + '"><span class="input-unit">nafar</span></div></div>' +
+            '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaFoiz">Oʻrtacha chegirma foizi (%)</label><div class="input-box has-unit"><input id="inp-chegirmaFoiz" data-num-pct="chegirmaFoiz" type="number" min="0" max="100" placeholder="0" value="' + escapeHtml(cfPct) + '"><span class="input-unit">%</span></div></div>' +
+          '</div>' +
+          '<div class="field" style="margin:6px 0 10px;"><label for="inp-grantLoyihaXarajat">Olimpiada / mukofot / qoʻshimcha loyiha xarajati (boʻlsa)</label><div class="input-box has-unit"><input id="inp-grantLoyihaXarajat" data-num="grantLoyihaXarajat" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(glStr) + '"><span class="input-unit">soʻm</span></div></div>' +
+          '<div id="live-grant" class="live-banner"></div>' +
+        '</details>';
+    }
   } else if (wk.tur === 'guruh') {
     const items = allModdalar.filter(function (m) { return m.ekran === wk.ekran; });
     body = '<button type="button" class="btn btn-soft" style="min-height:44px;font-size:13px;margin-bottom:14px;" data-action="zero-group">Bu oy bu xarajat yoʻq (0)</button>' +
@@ -829,8 +868,29 @@ function updateLiveIndicators() {
   const wk = steps[state.step];
   const lt = document.getElementById('live-tushum');
   if (lt) {
-    const rev = son(j.oquvchilar) * son(j.tolov);
-    lt.textContent = 'Reja tushum: ' + formatSon(son(j.oquvchilar)) + ' × ' + formatSon(son(j.tolov)) + ' = ' + formatSom(rev);
+    const c = hisobla(j, state.meyorlar, state.customItems);
+    lt.textContent = c.chegirmaSumma > 0
+      ? ('Real tushum: ' + formatSon(c.bruttoTushum) + ' − ' + formatSon(c.chegirmaSumma) + ' chegirma = ' + formatSom(c.tushum))
+      : ('Reja tushum: ' + formatSon(c.oquvchilar) + ' × ' + formatSon(c.tolov) + ' = ' + formatSom(c.tushum));
+  }
+  const lgr = document.getElementById('live-grant');
+  if (lgr) {
+    const c = hisobla(j, state.meyorlar, state.customItems);
+    if (c.grantSoni > 0 || c.grantJamiXarajat > 0 || c.chegirmaSumma > 0) {
+      const parts = [];
+      if (c.grantSoni > 0) {
+        parts.push('Jami aktiv: ' + c.jamiAktivOquvchi + ' nafar (' + c.oquvchilar + ' pulli + ' + c.grantSoni + ' bepul grant — aktiv oʻsdi, kassa tushumi oʻsmadi)');
+        parts.push('Grant ustoz oyligi (' + c.grantUstozFoiz + '%): +' + formatSom(c.grantUstozXarajat) + ' xarajatga avtomatik qoʻshiladi');
+      }
+      if (c.grantLoyihaXarajat > 0) parts.push('Loyiha qoʻshimcha xarajati: +' + formatSom(c.grantLoyihaXarajat));
+      if (c.chegirmaSumma > 0) parts.push('Chegirma taʼsiri: -' + formatSom(c.chegirmaSumma) + ' (real tushumdan ayirildi)');
+      if (c.grantJamiXarajat > 0) parts.push('Joriy oy taʼsiri: MINUS ' + formatMlnSom(-c.grantJamiXarajat) + (c.grantQoplashOquvchi ? ' (qoplash uchun ' + c.grantQoplashOquvchi + ' ta pulli oʻquvchi kerak)' : ''));
+      lgr.textContent = parts.join(' | ');
+      lgr.className = 'live-banner warn';
+    } else {
+      lgr.textContent = 'Agar grant yoki chegirma boʻlmasa, boʻsh qoldiring.';
+      lgr.className = 'live-banner';
+    }
   }
   const lg = document.getElementById('live-group');
   if (lg && wk && wk.tur === 'guruh') {
@@ -843,7 +903,7 @@ function updateLiveIndicators() {
     const calc = hisobla(j, state.meyorlar, state.customItems);
     if (calc.tushum > 0) {
       const ok = Math.abs(calc.oqituvchiUlush - OQITUVCHI_FOIZI) <= OQITUVCHI_RUXSAT;
-      ltch.textContent = 'Oʻqituvchi ulushi: ' + formatFoiz(calc.oqituvchiUlush) + ' (' + formatSom(calc.oqituvchi) + '). Meʼyor: 30% = ' + formatSom(calc.oqituvchiReja);
+      ltch.textContent = 'Oʻqituvchi ulushi: ' + formatFoiz(calc.oqituvchiUlush) + ' (' + formatSom(calc.oqituvchi) + (calc.grantUstozXarajat ? ', jumladan Grant ' + formatMlnSom(calc.grantUstozXarajat) : '') + '). Meʼyor: 30% = ' + formatSom(calc.oqituvchiReja);
       ltch.className = 'live-banner ' + (ok ? 'ok' : (calc.oqituvchi > 0 ? 'warn' : ''));
     } else {
       ltch.textContent = 'Oʻqituvchi ulushini hisoblash uchun 2–3-savollarni toʻldiring.';
@@ -874,7 +934,8 @@ function viewResult() {
             '<div class="hero-actions">' +
               '<button type="button" class="btn btn-white" data-action="download-pdf">' + ICONS.pdf + ' PDF yuklab olish</button>' +
               '<button type="button" class="btn btn-excel" data-action="download-excel">' + ICONS.excel + ' Excel (.xlsx)</button>' +
-              '<button type="button" class="btn btn-glass" data-action="run-ai">' + ICONS.spark + ' AI Analiz qilish</button>' +
+              '<button type="button" class="btn btn-glass" data-action="run-ai">' + ICONS.spark + ' AI Analiz (ixtiyoriy)</button>' +
+              '<button type="button" class="btn btn-glass" data-nav="comments">' + ICONS.chat + ' Izoh / Savol</button>' +
               (hasDelivery || !isUser ? '<button type="button" class="btn btn-tg" data-action="send-telegram">' + ICONS.send + (isUser ? ' Adminga yuborish' : ' Telegramga yuborish') + '</button>' : '') +
             '</div>' +
           '</div>' +
@@ -891,10 +952,18 @@ function viewResult() {
     (state.tgStatus ? '<div class="live-banner ' + (state.tgStatus === 'ok' ? 'ok' : (state.tgStatus === 'err' ? 'warn' : '')) + '" style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;" role="status"><span>' + escapeHtml(state.tgMessage) + '</span>' + (state.tgStatus === 'err' && !isUser ? '<button type="button" class="btn btn-soft" style="min-height:38px;" data-nav="' + (state.role === 'admin' ? 'bot' : 'settings') + '">Bot sozlamalari</button>' : '') + '</div>' : '') +
     (state.aiReport ? renderAiReportCard(state.aiReport) : '') +
     '<div class="grid-kpi">' +
-      '<div class="card-3d"><div class="kpi-icon">' + ICONS.users + '</div><div class="kpi-lbl">Reja tushum</div><div class="kpi-val">' + formatSom(n.tushum) + '</div><div class="kpi-sub">' + n.oquvchilar + ' nafar × ' + formatSon(n.tolov) + '</div></div>' +
-      '<div class="card-3d"><div class="kpi-icon">' + ICONS.chart + '</div><div class="kpi-lbl">Jami xarajat</div><div class="kpi-val">' + formatSom(n.jami) + '</div><div class="kpi-sub">Oʻqituvchi ulushi: ' + formatFoiz(n.oqituvchiUlush) + '</div></div>' +
+      '<div class="card-3d"><div class="kpi-icon">' + ICONS.users + '</div><div class="kpi-lbl">Real Tushum</div><div class="kpi-val">' + formatSom(n.tushum) + '</div><div class="kpi-sub">' + n.oquvchilar + ' pulli × ' + formatSon(n.tolov) + (n.grantSoni ? (' · +' + n.grantSoni + ' grant = ' + n.jamiAktivOquvchi + ' aktiv') : '') + (n.chegirmaSumma ? (' · Chegirma: -' + formatMlnSom(n.chegirmaSumma)) : '') + '</div></div>' +
+      '<div class="card-3d"><div class="kpi-icon">' + ICONS.chart + '</div><div class="kpi-lbl">Jami xarajat</div><div class="kpi-val">' + formatSom(n.jami) + '</div><div class="kpi-sub">Oʻqituvchi ulushi: ' + formatFoiz(n.oqituvchiUlush) + (n.grantUstozXarajat ? (' (Grant: +' + formatMlnSom(n.grantUstozXarajat) + ')') : '') + '</div></div>' +
       '<div class="card-3d"><div class="kpi-icon">' + ICONS.shield + '</div><div class="kpi-lbl">Yaxlitlik SHA-256</div><div class="kpi-val" style="font-size:19px;">' + escapeHtml(l.sha || 'Hisoblanmoqda') + '</div><div class="kpi-sub">Sana: ' + escapeHtml(l.sana || bugun()) + '</div></div>' +
     '</div>' +
+    ((n.grantSoni > 0 || n.grantJamiXarajat > 0 || n.chegirmaSumma > 0) ? '<div class="card-3d" style="margin-bottom:18px;border:1.5px solid rgba(232,78,16,0.28);">' +
+      '<h2 class="section-title">Grant (' + escapeHtml(n.grantFan || 'Loyiha') + ') va Chegirma moliyaviy taʼsiri</h2>' +
+      '<div class="grid-kpi" style="margin:10px 0 0;">' +
+        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Jami aktiv oʻquvchi</div><div class="kpi-val" style="font-size:18px;">' + n.jamiAktivOquvchi + ' nafar</div><div class="kpi-sub">' + n.oquvchilar + ' pulli + ' + n.grantSoni + ' bepul grant</div></div>' +
+        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Grant & Olimpiada xarajati</div><div class="kpi-val" style="font-size:18px;color:var(--orange-dark);">' + formatSom(n.grantJamiXarajat) + '</div><div class="kpi-sub">Ustoz ' + n.grantUstozFoiz + '%: ' + formatMlnSom(n.grantUstozXarajat) + (n.grantLoyihaXarajat ? ' + Loyiha: ' + formatMlnSom(n.grantLoyihaXarajat) : '') + '</div></div>' +
+        '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Joriy oy taʼsiri (Plus / Minus)</div><div class="kpi-val" style="font-size:18px;color:#b91c1c;">' + formatMlnSom(-(n.grantJamiXarajat + n.chegirmaSumma)) + '</div><div class="kpi-sub">' + (n.grantQoplashOquvchi ? ('Oʻzini oqlash: +' + n.grantQoplashOquvchi + ' pulli oʻquvchi') : (n.chegirmaSumma ? ('Chegirma: -' + formatMlnSom(n.chegirmaSumma)) : '')) + '</div></div>' +
+      '</div>' +
+    '</div>' : '') +
     '<div class="two-col">' +
       '<div class="card-3d">' +
         '<h2 class="section-title">Guruhlar meʼyorga nisbatan</h2>' +
@@ -1109,6 +1178,66 @@ function viewBotAdminOnly() {
         '<p class="muted" style="margin:0 0 12px;">Bu link orqali kirganda Login/Parol + OTP ishlaydi, admin va boss narsalari koʻrinmaydi.</p>' +
         '<div class="field"><label for="staff-link">Xodim linki</label><div class="input-box"><input id="staff-link" type="text" readonly value="' + escapeHtml(buildUserShareLink()) + '"></div></div>' +
         '<button type="button" class="btn btn-soft" data-action="copy-user-link">Linkni nusxalash</button>' +
+      '</div>' +
+    '</div>';
+}
+
+/* ---------- COMMENT / MUROJAAT VA ADMIN JAVOBI ---------- */
+function viewComments() {
+  const isStaff = state.role === 'user';
+  const isMgr = state.role === 'admin' || state.role === 'boss';
+  const l = curLid();
+  const sess = RegistonAuth.getSession();
+  const sec = effectiveUserSecrets();
+  const hasWorker = !!(sec && sec.proxyUrl);
+  const myKey = String((sess && sess.phone) || l.tel || (sess && (sess.firstName + ' ' + sess.lastName)) || l.ism || '').replace(/\D/g, '').slice(-9) || String(l.ism || '').trim().toLowerCase();
+
+  const visibleList = isMgr
+    ? (state.comments || [])
+    : (state.comments || []).filter(function (c) {
+        if (!c) return false;
+        if (!myKey) return true;
+        return !c.authorKey || c.authorKey === myKey;
+      });
+
+  return '' +
+    '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">' +
+      '<div>' +
+        '<h1 style="margin:0;font-size:26px;font-weight:800;">' + (isMgr ? 'Foydalanuvchi izohlari va murojaatlar' : 'Adminga izoh / muammo yozish') + '</h1>' +
+        '<p class="muted" style="margin:4px 0 0;">' + (isMgr ? 'Xodimlar yuborgan xabarlarga javob qaytaring — javob xodim oynasida va Telegramda koʻrinadi.' : 'Kamchilik, savol yoki taklif yozing — Admin va Bossga boradi va shu yerda javob olasiz.') + '</p>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        (hasWorker ? '<button type="button" class="btn btn-soft" data-action="' + (isMgr ? 'sync-comments' : 'sync-my-comments') + '">' + (isMgr ? 'Murojaatlarni yangilash' : 'Javoblarni tekshirish') + '</button>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="two-col">' +
+      '<div class="card-3d">' +
+        '<h2 class="section-title">' + ICONS.chat + ' Yangi izoh / xabar</h2>' +
+        '<p class="muted" style="margin:0 0 12px;">Ilova avtomatik saqlab boradi; AI ishlatish ixtiyoriy. Bu yerdan bevosita Admin va Bossga yozishingiz mumkin.</p>' +
+        '<div class="field"><label for="cmt-author">Ismingiz</label><div class="input-box"><input id="cmt-author" type="text" placeholder="Ism familiya" value="' + escapeHtml(sess ? (sess.firstName + ' ' + sess.lastName).trim() : (l.ism || '')) + '"></div></div>' +
+        '<div class="field"><label for="cmt-loc">Korxona / Filial</label><div class="input-box"><input id="cmt-loc" type="text" placeholder="Filial nomi" value="' + escapeHtml([l.korxona, l.filial].filter(Boolean).join(' · ')) + '"></div></div>' +
+        '<div class="field"><label for="cmt-text">Xabar yoki muammo matni</label><textarea id="cmt-text" rows="4" placeholder="Masalan: Arenda summasini kiritishda savolim bor yoki ilovada xatolik chiqdi..." style="width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:14px;font-weight:500;resize:vertical;"></textarea></div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-primary" data-action="send-comment">' + ICONS.send + ' Admin & Bossga yuborish</button>' +
+          (isStaff ? '<button type="button" class="btn btn-soft" data-nav="forma">Formaga qaytish</button>' : '') +
+        '</div>' +
+        '<div id="cmt-status" class="live-banner hidden" style="margin-top:12px;"></div>' +
+      '</div>' +
+      '<div class="card-3d">' +
+        '<h2 class="section-title">' + (isMgr ? 'Kelgan murojaatlar (' + visibleList.length + ')' : 'Mening murojaatlarim (' + visibleList.length + ')') + '</h2>' +
+        (visibleList.length ? visibleList.map(function (c) {
+          const answered = c.status === 'answered' || !!c.reply;
+          return '<div class="archive-item" style="flex-direction:column;align-items:stretch;gap:8px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<strong>' + escapeHtml(c.author || 'Xodim') + (c.filial ? ' · ' + escapeHtml(c.filial) : '') + '</strong>' +
+              '<span class="pill-status ' + (answered ? 'pill-green' : 'pill-yellow') + '">' + (answered ? '✅ Javob berildi' : '⏳ Kutilmoqda') + '</span>' +
+            '</div>' +
+            '<div style="font-size:14px;line-height:1.45;">' + escapeHtml(c.text) + '</div>' +
+            '<div class="muted" style="font-size:11px;">' + escapeHtml((c.createdAt || '').slice(0, 16).replace('T', ' ')) + (c.phoneMask ? ' · ' + escapeHtml(c.phoneMask) : '') + '</div>' +
+            (c.reply ? '<div style="padding:10px 12px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);font-size:13px;"><strong>↩️ ' + escapeHtml(c.repliedBy || 'Admin') + ':</strong> ' + escapeHtml(c.reply) + '</div>' : '') +
+            (isMgr ? '<div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;"><input id="rep-' + escapeHtml(c.id) + '" type="text" placeholder="Javob yozing..." value="' + escapeHtml(c.reply || '') + '" style="flex:1;min-width:160px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-alt);font-family:inherit;font-size:13px;"><button type="button" class="btn btn-primary" style="min-height:40px;padding:0 14px;" data-reply-cmt="' + escapeHtml(c.id) + '">Javob yuborish</button></div>' : '') +
+          '</div>';
+        }).join('') : '<p class="muted" style="margin:0;">Hozircha murojaatlar yoʻq. Savol yoki kamchilik boʻlsa, chap tarafdan yozib yuboring.</p>') +
       '</div>' +
     '</div>';
 }
@@ -1412,6 +1541,42 @@ function bindEvents() {
     });
   });
 
+  document.querySelectorAll('[data-reply-cmt]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const id = btn.getAttribute('data-reply-cmt');
+      const inp = document.getElementById('rep-' + id);
+      const reply = inp ? inp.value.trim() : '';
+      if (reply.length < 2) { toast('Javob matnini kiriting'); return; }
+      const item = (state.comments || []).find(function (c) { return c.id === id; });
+      const sess = RegistonAuth.getSession();
+      const reviewer = sess ? (sess.firstName + ' ' + sess.lastName).trim() : (state.role === 'boss' ? 'Boss' : 'Admin');
+      if (item) {
+        item.reply = reply;
+        item.repliedBy = reviewer;
+        item.status = 'answered';
+        item.repliedAt = new Date().toISOString();
+        saveState();
+      }
+      const sec = effectiveSecrets();
+      if (sec.proxyUrl) {
+        let roleSec = state.sessionRoleSecret;
+        if (!roleSec) {
+          roleSec = prompt('Serverga javob yuborish uchun Admin/Boss parolini kiriting:') || '';
+          if (roleSec) state.sessionRoleSecret = roleSec;
+        }
+        if (roleSec) {
+          const rr = await RegistonTelegram.replyComment(sec, roleSec, { id: id, reply: reply, reviewer: reviewer });
+          toast(rr.ok ? 'Javob serverga va Telegramga yuborildi!' : ('Lokal saqlandi (' + (rr.sabab || '') + ')'));
+        } else {
+          toast('Javob lokal saqlandi');
+        }
+      } else {
+        toast('Javob saqlandi!');
+      }
+      render();
+    });
+  });
+
   // Auth form inputs
   const af = document.getElementById('a-fname');
   if (af) af.addEventListener('input', function () { state.authDraft.firstName = af.value; });
@@ -1539,11 +1704,83 @@ function bindEvents() {
       render();
     });
   });
+
+  document.querySelectorAll('[data-reply-cmt]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const id = btn.getAttribute('data-reply-cmt');
+      const inp = document.getElementById('rep-' + id);
+      const reply = inp ? inp.value.trim() : '';
+      if (reply.length < 2) { toast('Javob matnini kiriting'); return; }
+      const item = (state.comments || []).find(function (c) { return c.id === id; });
+      const sess = RegistonAuth.getSession();
+      const reviewer = sess ? (sess.firstName + ' ' + sess.lastName).trim() : (state.role === 'boss' ? 'Boss' : 'Admin');
+      if (item) {
+        item.reply = reply;
+        item.repliedBy = reviewer;
+        item.status = 'answered';
+        item.repliedAt = new Date().toISOString();
+        saveState();
+      }
+      const sec = effectiveSecrets();
+      if (sec.proxyUrl) {
+        let roleSec = state.sessionRoleSecret;
+        if (!roleSec) {
+          roleSec = prompt('Serverga javob yuborish uchun Admin/Boss parolini kiriting:') || '';
+          if (roleSec) state.sessionRoleSecret = roleSec;
+        }
+        if (roleSec) {
+          const rr = await RegistonTelegram.replyComment(sec, roleSec, { id: id, reply: reply, reviewer: reviewer });
+          toast(rr.ok ? 'Javob serverga va Telegramga yuborildi!' : ('Lokal saqlandi (' + (rr.sabab || '') + ')'));
+        } else {
+          toast('Javob lokal saqlandi');
+        }
+      } else {
+        toast('Javob saqlandi!');
+      }
+      render();
+    });
+  });
   document.querySelectorAll('[data-ai-sub]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       state.aiSubIdx = Number(btn.getAttribute('data-ai-sub'));
       state.aiReport = null;
       state.view = 'ai';
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-reply-cmt]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const id = btn.getAttribute('data-reply-cmt');
+      const inp = document.getElementById('rep-' + id);
+      const reply = inp ? inp.value.trim() : '';
+      if (reply.length < 2) { toast('Javob matnini kiriting'); return; }
+      const item = (state.comments || []).find(function (c) { return c.id === id; });
+      const sess = RegistonAuth.getSession();
+      const reviewer = sess ? (sess.firstName + ' ' + sess.lastName).trim() : (state.role === 'boss' ? 'Boss' : 'Admin');
+      if (item) {
+        item.reply = reply;
+        item.repliedBy = reviewer;
+        item.status = 'answered';
+        item.repliedAt = new Date().toISOString();
+        saveState();
+      }
+      const sec = effectiveSecrets();
+      if (sec.proxyUrl) {
+        let roleSec = state.sessionRoleSecret;
+        if (!roleSec) {
+          roleSec = prompt('Serverga javob yuborish uchun Admin/Boss parolini kiriting:') || '';
+          if (roleSec) state.sessionRoleSecret = roleSec;
+        }
+        if (roleSec) {
+          const rr = await RegistonTelegram.replyComment(sec, roleSec, { id: id, reply: reply, reviewer: reviewer });
+          toast(rr.ok ? 'Javob serverga va Telegramga yuborildi!' : ('Lokal saqlandi (' + (rr.sabab || '') + ')'));
+        } else {
+          toast('Javob lokal saqlandi');
+        }
+      } else {
+        toast('Javob saqlandi!');
+      }
       render();
     });
   });
@@ -1568,6 +1805,42 @@ function bindEvents() {
       state.javob = Object.assign({}, rec.javob);
       state.lid = Object.assign({}, rec.lid);
       state.view = 'result';
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-reply-cmt]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const id = btn.getAttribute('data-reply-cmt');
+      const inp = document.getElementById('rep-' + id);
+      const reply = inp ? inp.value.trim() : '';
+      if (reply.length < 2) { toast('Javob matnini kiriting'); return; }
+      const item = (state.comments || []).find(function (c) { return c.id === id; });
+      const sess = RegistonAuth.getSession();
+      const reviewer = sess ? (sess.firstName + ' ' + sess.lastName).trim() : (state.role === 'boss' ? 'Boss' : 'Admin');
+      if (item) {
+        item.reply = reply;
+        item.repliedBy = reviewer;
+        item.status = 'answered';
+        item.repliedAt = new Date().toISOString();
+        saveState();
+      }
+      const sec = effectiveSecrets();
+      if (sec.proxyUrl) {
+        let roleSec = state.sessionRoleSecret;
+        if (!roleSec) {
+          roleSec = prompt('Serverga javob yuborish uchun Admin/Boss parolini kiriting:') || '';
+          if (roleSec) state.sessionRoleSecret = roleSec;
+        }
+        if (roleSec) {
+          const rr = await RegistonTelegram.replyComment(sec, roleSec, { id: id, reply: reply, reviewer: reviewer });
+          toast(rr.ok ? 'Javob serverga va Telegramga yuborildi!' : ('Lokal saqlandi (' + (rr.sabab || '') + ')'));
+        } else {
+          toast('Javob lokal saqlandi');
+        }
+      } else {
+        toast('Javob saqlandi!');
+      }
       render();
     });
   });
@@ -1623,7 +1896,8 @@ function bindEvents() {
       const old = inp.value;
       const caret = inp.selectionStart === null ? old.length : inp.selectionStart;
       const digitsBefore = raqamlar(old.slice(0, caret)).length;
-      const r = raqamlar(old).replace(/^0+(?=\d)/, '').slice(0, id === 'oquvchilar' ? 6 : 12);
+      const isCount = id === 'oquvchilar' || id === 'grantSoni' || id === 'chegirmaSoni';
+      const r = raqamlar(old).replace(/^0+(?=\d)/, '').slice(0, isCount ? 6 : 12);
       const formatted = r === '' ? '' : formatSon(Number(r));
       curJavob()[id] = r === '' ? 0 : Number(r);
       inp.value = formatted;
@@ -1636,6 +1910,27 @@ function bindEvents() {
       updateLiveIndicators();
     });
   });
+
+  document.querySelectorAll('[data-num-pct]').forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      const id = inp.getAttribute('data-num-pct');
+      let val = Number(inp.value);
+      if (!Number.isFinite(val) || val < 0) val = 0;
+      if (val > 100) val = 100;
+      curJavob()[id] = val;
+      saveState();
+      updateLiveIndicators();
+    });
+  });
+
+  const inpGf = document.getElementById('inp-grantFan');
+  if (inpGf) {
+    inpGf.addEventListener('input', function () {
+      curJavob().grantFan = inpGf.value.slice(0, 50);
+      saveState();
+      updateLiveIndicators();
+    });
+  }
 
   document.querySelectorAll('[data-cq]').forEach(function (inp) {
     inp.addEventListener('input', function () {
@@ -1839,6 +2134,84 @@ function bindEvents() {
           toast('Reyting serverdan yangilandi!');
         } else {
           toast('Lokal reyting koʻrsatilmoqda');
+        }
+      } else if (act === 'send-comment') {
+        const textEl = document.getElementById('cmt-text');
+        const authEl = document.getElementById('cmt-author');
+        const locEl = document.getElementById('cmt-loc');
+        const stEl = document.getElementById('cmt-status');
+        const text = textEl ? textEl.value.trim() : '';
+        if (text.length < 2) {
+          if (stEl) { stEl.className = 'live-banner warn'; stEl.textContent = 'Kamida 2 ta belgi yozing.'; stEl.classList.remove('hidden'); }
+          return;
+        }
+        const sess = RegistonAuth.getSession();
+        const author = (authEl && authEl.value.trim()) || (sess ? (sess.firstName + ' ' + sess.lastName).trim() : (l.ism || 'Xodim'));
+        const phone = (sess && sess.phone) || l.tel || '';
+        const locRaw = (locEl && locEl.value.trim()) || '';
+        const authorKey = String(phone).replace(/\D/g, '').slice(-9) || author.toLowerCase();
+        const sec = effectiveUserSecrets();
+        const payload = {
+          author: author,
+          phone: phone,
+          korxona: l.korxona || '',
+          filial: l.filial || locRaw,
+          role: state.role,
+          text: text
+        };
+        let savedItem = {
+          id: 'cmt_' + Date.now().toString(36),
+          author: author,
+          korxona: payload.korxona,
+          filial: payload.filial,
+          authorKey: authorKey,
+          role: state.role,
+          text: text,
+          status: 'open',
+          reply: '',
+          repliedBy: '',
+          createdAt: new Date().toISOString()
+        };
+        let serverMsg = 'Murojaat lokal saqlandi.';
+        if (sec && sec.proxyUrl) {
+          const r = await RegistonTelegram.sendComment(sec, payload);
+          if (r.ok && r.data && r.data.comment) {
+            savedItem = Object.assign(savedItem, r.data.comment, { authorKey: authorKey });
+            serverMsg = 'Murojaat Admin, Boss va Telegramga yuborildi!';
+          } else {
+            serverMsg = 'Serverga ulanib boʻlmadi (' + (r.sabab || 'Aloqa xatosi') + '), lekin lokal saqlandi.';
+          }
+        }
+        state.comments.unshift(savedItem);
+        saveState();
+        render();
+        toast(serverMsg);
+      } else if (act === 'sync-comments') {
+        const roleSec = state.sessionRoleSecret || prompt('Server Admin/Boss parolini kiriting:') || '';
+        if (roleSec) state.sessionRoleSecret = roleSec;
+        const r = await RegistonTelegram.fetchComments(effectiveSecrets(), roleSec);
+        if (r.ok && r.data && Array.isArray(r.data.comments)) {
+          state.comments = r.data.comments;
+          saveState();
+          render();
+          toast('Murojaatlar yangilandi: ' + state.comments.length + ' ta');
+        } else {
+          toast('Xato: ' + (r.sabab || 'Server javob bermadi'));
+        }
+      } else if (act === 'sync-my-comments') {
+        const sess = RegistonAuth.getSession();
+        const myKey = String((sess && sess.phone) || l.tel || '').replace(/\D/g, '').slice(-9) || String(l.ism || '').trim().toLowerCase();
+        const r = await RegistonTelegram.fetchMyComments(effectiveUserSecrets(), myKey);
+        if (r.ok && r.data && Array.isArray(r.data.comments)) {
+          const byId = {};
+          state.comments.forEach(function (c) { byId[c.id] = c; });
+          r.data.comments.forEach(function (c) { byId[c.id] = Object.assign(c, { authorKey: myKey }); });
+          state.comments = Object.values(byId).sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+          saveState();
+          render();
+          toast('Javoblar yangilandi!');
+        } else {
+          toast('Serverga ulanib boʻlmadi');
         }
       } else if (act === 'save-personal-profile') {
         const pfn = document.getElementById('p-fname'), pln = document.getElementById('p-lname');

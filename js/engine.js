@@ -63,22 +63,31 @@ const MODDALAR = [
   { id: 'natija_bonusi', nom: 'Natijalar bonusi', izoh: 'IELTS, SAT, TOPIK va Milliy sertifikat natijalari uchun', guruh: 'bonus', ekran: 6 },
 
   { id: 'arenda', nom: 'Arenda', izoh: 'Markaz arendasi (Dangʻara: 18 460 000 soʻm)', guruh: 'bino', ekran: 7 },
-  { id: 'elektr', nom: 'Elektr energiya', guruh: 'bino', ekran: 7 },
+  { id: 'elektr', nom: 'Elektr energiya', izoh: 'Svet / elektr hisoblagich toʻlovi', guruh: 'bino', ekran: 7 },
+  { id: 'gaz', nom: 'Gaz va isitish', izoh: 'Tabiiy gaz, isitish / kotyol xarajati', guruh: 'bino', ekran: 7 },
   { id: 'suv', nom: 'Suv', guruh: 'bino', ekran: 7 },
-  { id: 'chiqindi', nom: 'Chiqindi', guruh: 'bino', ekran: 7 },
+  { id: 'chiqindi', nom: 'Chiqindi', izoh: 'Chiqindi / musor olib chiqish', guruh: 'bino', ekran: 7 },
 
-  { id: 'telefon_internet', nom: 'Telefon va Internet', izoh: 'Wi-Fi, SMS, kassa apparati, korporativ boʻlmagan raqamlarga Paynet', guruh: 'aloqa', ekran: 8 },
-  { id: 'bank', nom: 'Bank xizmatlari', izoh: 'Plastikdan yechilgan pul va hisob raqamdagi foiz xarajat', guruh: 'aloqa', ekran: 8 },
+  { id: 'telefon_internet', nom: 'Telefon va Internet', izoh: 'Wi-Fi, ofis telefoni, korporativ aloqa va Paynet', guruh: 'aloqa', ekran: 8 },
+  { id: 'terminal', nom: 'Humo va oddiy terminal oylik toʻlovi', izoh: 'Humo, Uzcard va oddiy terminal ijarasi, kassa apparati, ekvayring', guruh: 'aloqa', ekran: 8 },
+  { id: 'bank', nom: 'Bank, bankomat va inkassatsiya', izoh: 'Bankomat naqdlashtirish %, inkassatsiya, hisob raqam xizmati', guruh: 'aloqa', ekran: 8 },
 
   { id: 'konstovar', nom: 'Konstovar', izoh: 'Kitoblar, list, ruchka, daftar', guruh: 'ofis', ekran: 9 },
   { id: 'xojalik', nom: 'Xoʻjalik', izoh: 'Tozalik vositalari, stakan, kofe, batareyka', guruh: 'ofis', ekran: 9 },
-  { id: 'kuler', nom: 'Kuler suv', izoh: 'Ichimlik suvi', guruh: 'ofis', ekran: 9 },
+  { id: 'kuler', nom: 'Kuler suv', izoh: 'Ichimlik suvi (kuler)', guruh: 'ofis', ekran: 9 },
   { id: 'ovqat', nom: 'Ovqatlanish', izoh: 'Abed va abed uchun mahsulotlar', guruh: 'ofis', ekran: 9 },
   { id: 'dori', nom: 'Dori-darmon', izoh: 'Aptekadan olinadigan dorilar', guruh: 'ofis', ekran: 9 },
 
-  { id: 'reklama', nom: 'Reklama', izoh: 'Target, reklama, oylik obunalar va blogerlar', guruh: 'marketing', ekran: 10 },
-  { id: 'media', nom: 'Media', izoh: 'Media avans va oyliklari, syomka uchun ijaraga olingan buyumlar', guruh: 'marketing', ekran: 10 },
-  { id: 'tadbirlar', nom: 'Tadbirlar', izoh: 'Bayram va tugʻilgan kunlar, sovgʻalar', guruh: 'marketing', ekran: 10 },
+  { id: 'reklama', nom: 'Reklama va oylik obunalar', izoh: 'Umumiy reklama eʼlonlari va oylik obunalar', guruh: 'marketing', ekran: 10 },
+  { id: 'target_puli', nom: 'Target puli', izoh: 'Instagram / Meta / Google Target reklama byudjeti', guruh: 'marketing', ekran: 10 },
+  { id: 'flayer', nom: 'Flayer va tarqatma materiallar', izoh: 'Flayer, buklet, poligrafiya bosma xarajatlari', guruh: 'marketing', ekran: 10 },
+  { id: 'banner', nom: 'Banner oylik toʻlovi', izoh: 'Koʻcha / bino banner ijarasi va oylik joy toʻlovi', guruh: 'marketing', ekran: 10 },
+  { id: 'toshkent_lid', nom: 'Toshkent lid', izoh: 'Toshkent lid xizmati uchun toʻlov', guruh: 'marketing', ekran: 10 },
+  { id: 'media', nom: 'Media oylik', izoh: 'Media va SMM jamoasi oyliklari, syomka ijaralari', guruh: 'marketing', ekran: 10 },
+  { id: 'media_avans', nom: 'Media avans', izoh: 'Media va SMM xodimlarga berilgan avans', guruh: 'marketing', ekran: 10 },
+  { id: 'influenserlar', nom: 'Influenserlar (Media)', izoh: 'Influenser va blogerlar orqali reklama xarajatlari', guruh: 'marketing', ekran: 10 },
+  { id: 'sms_rassilka', nom: 'SMS rassilka', izoh: 'Eskiz va ommaviy SMS xabarnoma xarajatlari', guruh: 'marketing', ekran: 10 },
+  { id: 'tadbirlar', nom: 'Tadbirlar', izoh: 'Bayram, olimpiada va tugʻilgan kunlar, sovgʻalar', guruh: 'marketing', ekran: 10 },
 
   { id: 'mayda_qurilish', nom: 'Mayda qurilish', izoh: 'Jihozlar uchun, bitta xarajat 1 000 000 soʻmdan kam', guruh: 'tamir', ekran: 11 },
   { id: 'qayta_tamir', nom: 'Qayta taʼmirlash', izoh: 'Remont, bitta xarajat 1 000 000 soʻmdan koʻp', guruh: 'tamir', ekran: 11 },
@@ -274,6 +283,10 @@ async function hisobImzo(j, lid, customItems) {
     oy: j.oy,
     oq: son(j.oquvchilar),
     t: son(j.tolov),
+    gr: son(j.grantSoni),
+    gn: son(j.grantNarx),
+    cs: son(j.chegirmaSoni),
+    cf: son(j.chegirmaFoiz),
     k: (lid && lid.korxona) || '',
     f: (lid && lid.filial) || '',
     m: allItems.map(function (m) { return son(j[m.id]); }),
@@ -300,24 +313,63 @@ function hisobla(j, customMeyorlar, customItems) {
   const marjaYashilTarget = Number(MEYORLAR.marjaYashil) > 0 ? Number(MEYORLAR.marjaYashil) : STATUS_CHEGARA.yashil;
   const marjaQizilTarget = Number(MEYORLAR.marjaQizil) >= 0 && MEYORLAR.marjaQizil !== '' && MEYORLAR.marjaQizil !== null && MEYORLAR.marjaQizil !== undefined ? Number(MEYORLAR.marjaQizil) : STATUS_CHEGARA.qizil;
   const allModdalar = getActiveModdalar(customItems);
-  const tushum = son(j.oquvchilar) * son(j.tolov);
+  const pulliOquvchilar = son(j.oquvchilar);
+  const bruttoTushum = pulliOquvchilar * son(j.tolov);
+  const chegirmaSoni = Math.min(son(j.chegirmaSoni), pulliOquvchilar);
+  const chegirmaFoiz = Math.min(100, Math.max(0, Number(j.chegirmaFoiz) || 0));
+  const chegirmaSumma = (chegirmaSoni > 0 && chegirmaFoiz > 0) ? Math.round(chegirmaSoni * son(j.tolov) * chegirmaFoiz / 100) : 0;
+  const tushum = Math.max(0, bruttoTushum - chegirmaSumma);
+
+  const grantFan = String(j.grantFan || '').trim();
+  const grantSoni = son(j.grantSoni);
+  const grantNarx = son(j.grantNarx) || son(j.tolov);
+  const grantUstozFoiz = (j.grantUstozFoiz !== undefined && j.grantUstozFoiz !== '' && j.grantUstozFoiz !== null)
+    ? Math.min(100, Math.max(0, Number(j.grantUstozFoiz) || 0))
+    : oqituvchiTarget;
+  const grantUstozXarajat = grantSoni > 0 && grantNarx > 0 ? Math.round(grantSoni * grantNarx * grantUstozFoiz / 100) : 0;
+  const grantLoyihaXarajat = son(j.grantLoyihaXarajat);
+  const grantJamiXarajat = grantUstozXarajat + grantLoyihaXarajat;
+  const grantQiyosiyTushum = grantSoni * grantNarx;
+  const jamiAktivOquvchi = pulliOquvchilar + grantSoni;
+
   const ulush = function (x) { return tushum > 0 ? x / tushum * 100 : null; };
 
   const summa = {};
   allModdalar.forEach(function (m) { summa[m.id] = son(j[m.id]); });
 
-  const fond = ISH_HAQI_FOND.reduce(function (s, id) { return s + (summa[id] || 0); }, 0);
-  const oqituvchi = (summa.oqituvchi_oylik || 0) + (summa.oqituvchi_avans || 0);
+  const fond = ISH_HAQI_FOND.reduce(function (s, id) { return s + (summa[id] || 0); }, 0) + grantUstozXarajat;
+  const oqituvchi = (summa.oqituvchi_oylik || 0) + (summa.oqituvchi_avans || 0) + grantUstozXarajat;
   const oqituvchiReja = Math.round(tushum * oqituvchiTarget / 100);
   const oqituvchiUlush = ulush(oqituvchi);
 
-  const jami = allModdalar.reduce(function (s, m) { return s + (summa[m.id] || 0); }, 0);
+  const jamiModda = allModdalar.reduce(function (s, m) { return s + (summa[m.id] || 0); }, 0);
+  const jami = jamiModda + grantJamiXarajat;
   const foyda = tushum - jami;
   const marja = ulush(foyda);
 
   const moddalar = allModdalar.map(function (m) {
     return { id: m.id, nom: m.nom, izoh: m.izoh || '', guruh: m.guruh, summa: summa[m.id], ulush: ulush(summa[m.id]) };
   });
+  if (grantUstozXarajat > 0) {
+    moddalar.push({
+      id: 'grant_ustoz',
+      nom: 'Grant ustoz oyligi (' + (grantFan || 'Fan') + ', ' + grantUstozFoiz + '%)',
+      izoh: grantSoni + ' ta bepul grant × ' + formatSon(grantNarx) + ' × ' + grantUstozFoiz + '%',
+      guruh: 'ishhaqi',
+      summa: grantUstozXarajat,
+      ulush: ulush(grantUstozXarajat)
+    });
+  }
+  if (grantLoyihaXarajat > 0) {
+    moddalar.push({
+      id: 'grant_loyiha',
+      nom: 'Grant / Olimpiada qoʻshimcha xarajati',
+      izoh: (grantFan || 'Loyiha') + ' mukofot va tashkiliy xarajati',
+      guruh: 'marketing',
+      summa: grantLoyihaXarajat,
+      ulush: ulush(grantLoyihaXarajat)
+    });
+  }
 
   const guruhlar = GURUHLAR.map(function (g) {
     const s = moddalar.filter(function (m) { return m.guruh === g.id; })
@@ -426,12 +478,29 @@ function hisobla(j, customMeyorlar, customItems) {
 
   const avansVaArenda = (summa.arenda || 0) + (summa.menejer_avans || 0) + (summa.oqituvchi_avans || 0);
   const cashGapXavfi = tushum > 0 ? (avansVaArenda / tushum * 100) : 0;
-  const birOquvchiFoyda = son(j.oquvchilar) > 0 ? Math.round(foyda / son(j.oquvchilar)) : 0;
-  const zararsizlikOquvchi = son(j.tolov) > 0 ? Math.ceil(jami / son(j.tolov)) : 0;
+  const birOquvchiFoyda = pulliOquvchilar > 0 ? Math.round(foyda / pulliOquvchilar) : 0;
+  const avgRealCheck = pulliOquvchilar > 0 && tushum > 0 ? Math.round(tushum / pulliOquvchilar) : son(j.tolov);
+  const zararsizlikOquvchi = avgRealCheck > 0 ? Math.ceil(jami / avgRealCheck) : 0;
+  const grantMarginPerPaid = grantNarx > 0 ? Math.max(Math.round(grantNarx * (1 - grantUstozFoiz / 100)), 1) : 1;
+  const grantQoplashOquvchi = grantJamiXarajat > 0 && grantNarx > 0 ? Math.ceil(grantJamiXarajat / grantMarginPerPaid) : 0;
 
   return {
-    oquvchilar: son(j.oquvchilar),
+    oquvchilar: pulliOquvchilar,
+    jamiAktivOquvchi: jamiAktivOquvchi,
     tolov: son(j.tolov),
+    bruttoTushum: bruttoTushum,
+    chegirmaSoni: chegirmaSoni,
+    chegirmaFoiz: chegirmaFoiz,
+    chegirmaSumma: chegirmaSumma,
+    grantFan: grantFan,
+    grantSoni: grantSoni,
+    grantNarx: grantNarx,
+    grantUstozFoiz: grantUstozFoiz,
+    grantUstozXarajat: grantUstozXarajat,
+    grantLoyihaXarajat: grantLoyihaXarajat,
+    grantJamiXarajat: grantJamiXarajat,
+    grantQiyosiyTushum: grantQiyosiyTushum,
+    grantQoplashOquvchi: grantQoplashOquvchi,
     tushum: tushum,
     fond: fond,
     soliq: summa.soliq || 0,
