@@ -203,5 +203,31 @@ const RegistonTelegram = (function () {
     return await postRequest(proxyUrl.replace(/\/$/, '') + '/submissions', '{}', headers);
   }
 
-  return { buildMessageHtml, testConnection, sendReport, detectChats, fetchSubmissions };
+  async function fetchGlobalConfig(secrets) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/get-config', '{}', headers);
+  }
+
+  async function saveGlobalConfig(secrets, roleSecret, configObj) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, sabab: 'Server API ulanmagan.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/save-config', JSON.stringify(configObj || {}), headers);
+  }
+
+  async function setupWebhook(secrets, roleSecret) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, sabab: 'Server API ulanmagan.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/setup-webhook', '{}', headers);
+  }
+
+  return { buildMessageHtml, testConnection, sendReport, detectChats, fetchSubmissions, fetchGlobalConfig, saveGlobalConfig, setupWebhook };
 })();

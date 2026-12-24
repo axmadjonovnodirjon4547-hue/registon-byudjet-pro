@@ -98,9 +98,13 @@ function curJavob() { return state.role === 'user' ? state.userJavob : state.jav
 function setCurJavob(v) { if (state.role === 'user') state.userJavob = v; else state.javob = v; }
 function curLid() { return state.role === 'user' ? state.userLid : state.lid; }
 
+const PUBLIC_PAGES_API = 'https://registon-byudjet-pro.pages.dev/api';
+
 function autoPagesApiUrl() {
   try {
-    if (/\.pages\.dev$/i.test(window.location.hostname)) return window.location.origin + '/api';
+    const h = window.location.hostname;
+    if (/\.pages\.dev$/i.test(h)) return window.location.origin + '/api';
+    if (h === 'axmadjonovnodirjon4547-hue.github.io') return PUBLIC_PAGES_API;
   } catch (_) {}
   return '';
 }
@@ -133,7 +137,8 @@ function saveState() {
       customQuestions: state.customQuestions,
       submissions: state.submissions,
       archive: state.archive,
-      userWorkerUrl: state.userWorkerUrl
+      userWorkerUrl: state.userWorkerUrl,
+      configUpdatedAt: state.configUpdatedAt || ''
     }));
   } catch (_) {}
 }
@@ -165,6 +170,7 @@ function loadState() {
         if (Array.isArray(data.submissions)) state.submissions = data.submissions;
         if (Array.isArray(data.archive)) state.archive = data.archive;
         if (data.userWorkerUrl || data.staffWorkerUrl) state.userWorkerUrl = data.userWorkerUrl || data.staffWorkerUrl;
+        if (data.configUpdatedAt) state.configUpdatedAt = data.configUpdatedAt;
         if (data.role === 'user' || data.cabinet === 'staff') state.role = 'user';
         else if (data.role === 'admin') state.role = 'admin';
       }
@@ -822,6 +828,7 @@ function botCardHtml() {
       '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
         '<button type="button" class="btn btn-primary" data-action="save-secrets">Saqlash</button>' +
         '<button type="button" class="btn btn-tg" data-action="test-bot">Ulashni tekshirish (sinov xabar)</button>' +
+        (effectiveSecrets().proxyUrl ? '<button type="button" class="btn btn-soft" data-action="setup-webhook">Webhook ulash</button>' : '') +
       '</div>' +
       '<div id="bot-test-res" class="live-banner hidden" style="margin-bottom:12px;"></div>' +
       '<details style="border-top:1px solid var(--border);padding-top:12px;">' +
@@ -890,6 +897,9 @@ function buildUserShareLink() {
 function viewSettings() {
   const pinBossOn = RegistonSecurity.hasPin('boss');
   const pinAdminOn = RegistonSecurity.hasPin('admin');
+  const grpOptions = GURUHLAR.map(function (g) {
+    return '<option value="' + g.id + '"' + (g.id === 'boshqa' ? ' selected' : '') + '>' + escapeHtml(g.qisqa) + '</option>';
+  }).join('');
   return '' +
     '<h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Boss sozlamalari</h1>' +
     '<p class="muted" style="margin:0 0 20px;">Bu boʻlim faqat Boss kabinetida koʻrinadi.</p>' +
@@ -898,14 +908,21 @@ function viewSettings() {
         botCardHtml() +
         '<div class="card-3d">' +
           '<h2 class="section-title" style="display:flex;align-items:center;gap:8px;">' + ICONS.sliders + ' Qoʻshimcha savol va xarajat moddasi</h2>' +
-          '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
-            '<input id="new-item-name" type="text" placeholder="Yangi xarajat moddasi" style="flex:1;min-height:46px;border-radius:12px;border:1px solid var(--border-strong);padding:0 12px;font-family:inherit;">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+            '<input id="new-item-name" type="text" placeholder="Yangi xarajat moddasi" style="flex:1;min-width:160px;min-height:46px;border-radius:12px;border:1px solid var(--border-strong);padding:0 12px;font-family:inherit;">' +
+            '<select id="new-item-group" aria-label="Guruh" style="min-height:46px;border-radius:12px;border:1px solid var(--border-strong);padding:0 10px;font-family:inherit;background:var(--surface-alt);">' + grpOptions + '</select>' +
             '<button type="button" class="btn btn-soft" style="min-height:46px;" data-action="add-custom-item">Modda +</button>' +
           '</div>' +
-          '<div style="display:flex;gap:8px;">' +
+          (state.customItems.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">' + state.customItems.map(function (it, idx) {
+            return '<span class="pill-status pill-sariq" style="display:inline-flex;align-items:center;gap:6px;">' + escapeHtml(it.nom) + ' <button type="button" data-del-item="' + idx + '" aria-label="Oʻchirish" style="border:0;background:none;font-weight:800;cursor:pointer;color:inherit;">×</button></span>';
+          }).join('') + '</div>' : '') +
+          '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
             '<input id="new-q-label" type="text" placeholder="Yangi savol matni" style="flex:1;min-height:46px;border-radius:12px;border:1px solid var(--border-strong);padding:0 12px;font-family:inherit;">' +
             '<button type="button" class="btn btn-soft" style="min-height:46px;" data-action="add-custom-q">Savol +</button>' +
           '</div>' +
+          (state.customQuestions.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + state.customQuestions.map(function (q, idx) {
+            return '<span class="pill-status pill-yashil" style="display:inline-flex;align-items:center;gap:6px;">' + escapeHtml(q.label) + ' <button type="button" data-del-q="' + idx + '" aria-label="Oʻchirish" style="border:0;background:none;font-weight:800;cursor:pointer;color:inherit;">×</button></span>';
+          }).join('') + '</div>' : '') +
         '</div>' +
       '</div>' +
       '<div style="display:flex;flex-direction:column;gap:18px;">' +
@@ -926,8 +943,14 @@ function viewSettings() {
               return '<label style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--surface-alt);padding:8px 10px;border-radius:10px;">' +
                 escapeHtml(g.qisqa) + '<input type="number" data-meyor="' + g.id + '" value="' + (state.meyorlar[g.id] || 0) + '" min="1" max="90" style="width:54px;min-height:36px;text-align:center;border:1px solid var(--border-strong);border-radius:8px;padding:4px;font-weight:700;"></label>';
             }).join('') +
+            '<label style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--surface-alt);padding:8px 10px;border-radius:10px;">Oʻqituvchi %<input type="number" data-meyor="oqituvchiFoizi" value="' + (state.meyorlar.oqituvchiFoizi || 30) + '" min="5" max="80" style="width:54px;min-height:36px;text-align:center;border:1px solid var(--border-strong);border-radius:8px;padding:4px;font-weight:700;"></label>' +
+            '<label style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--surface-alt);padding:8px 10px;border-radius:10px;">Yashil marja ≥%<input type="number" data-meyor="marjaYashil" value="' + (state.meyorlar.marjaYashil || 25) + '" min="5" max="80" style="width:54px;min-height:36px;text-align:center;border:1px solid var(--border-strong);border-radius:8px;padding:4px;font-weight:700;"></label>' +
+            '<label style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--surface-alt);padding:8px 10px;border-radius:10px;">Qizil marja &lt;%<input type="number" data-meyor="marjaQizil" value="' + (state.meyorlar.marjaQizil !== undefined ? state.meyorlar.marjaQizil : 10) + '" min="0" max="60" style="width:54px;min-height:36px;text-align:center;border:1px solid var(--border-strong);border-radius:8px;padding:4px;font-weight:700;"></label>' +
           '</div>' +
-          '<button type="button" class="btn btn-soft" style="margin-top:12px;width:100%;" data-action="save-meyor">Meʼyorlarni saqlash</button>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">' +
+            '<button type="button" class="btn btn-soft" style="flex:1;min-width:140px;" data-action="save-meyor">Meʼyorlarni saqlash</button>' +
+            (effectiveSecrets().proxyUrl ? '<button type="button" class="btn btn-primary" style="flex:1;min-width:160px;" data-action="sync-config-server">Hamma telefonlarga saqlash</button>' : '') +
+          '</div>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1523,8 +1546,11 @@ function bindEvents() {
         }
       } else if (act === 'add-custom-item') {
         const nm = document.getElementById('new-item-name').value.trim();
+        const grpEl = document.getElementById('new-item-group');
+        const grpId = grpEl ? grpEl.value : 'boshqa';
+        const ekranMap = { ishhaqi: 4, bonus: 6, bino: 7, aloqa: 8, ofis: 9, marketing: 10, tamir: 11, boshqa: 12 };
         if (nm.length >= 2) {
-          state.customItems.push({ id: 'custom_' + Date.now().toString(36), nom: nm, guruh: 'boshqa', ekran: 12, izoh: 'Qoʻshimcha modda' });
+          state.customItems.push({ id: 'custom_' + Date.now().toString(36), nom: nm, guruh: grpId, ekran: ekranMap[grpId] || 12, izoh: 'Qoʻshimcha modda' });
           saveState();
           render();
           toast('Modda qoʻshildi: ' + nm);
@@ -1540,11 +1566,57 @@ function bindEvents() {
       } else if (act === 'save-meyor') {
         document.querySelectorAll('[data-meyor]').forEach(function (inp) {
           const val = Number(inp.value);
-          if (val >= 1 && val <= 90) state.meyorlar[inp.getAttribute('data-meyor')] = val;
+          const key = inp.getAttribute('data-meyor');
+          const minV = key === 'marjaQizil' ? 0 : 1;
+          if (val >= minV && val <= 90) state.meyorlar[key] = val;
         });
         saveState();
         toast('Meʼyorlar yangilandi!');
+      } else if (act === 'sync-config-server') {
+        document.querySelectorAll('[data-meyor]').forEach(function (inp) {
+          const val = Number(inp.value);
+          const key = inp.getAttribute('data-meyor');
+          const minV = key === 'marjaQizil' ? 0 : 1;
+          if (val >= minV && val <= 90) state.meyorlar[key] = val;
+        });
+        saveState();
+        const roleSec = prompt('Cloudflare BOSS_PASSWORD parolini kiriting:');
+        if (!roleSec) return;
+        const r = await RegistonTelegram.saveGlobalConfig(effectiveSecrets(), roleSec, {
+          meyorlar: state.meyorlar,
+          customItems: state.customItems,
+          customQuestions: state.customQuestions,
+          branches: state.branches
+        });
+        toast(r.ok ? 'Hamma telefonlarga saqlandi!' : ('Xato: ' + r.sabab));
+      } else if (act === 'setup-webhook') {
+        const roleSec = prompt('Cloudflare BOSS_PASSWORD parolini kiriting:');
+        if (!roleSec) return;
+        const out = document.getElementById('bot-test-res');
+        out.className = 'live-banner';
+        out.textContent = 'Telegram Webhook ulanmoqda…';
+        out.classList.remove('hidden');
+        const r = await RegistonTelegram.setupWebhook(effectiveSecrets(), roleSec);
+        out.className = 'live-banner ' + (r.ok ? 'ok' : 'warn');
+        out.textContent = r.ok ? (r.message + ' (' + r.webhookUrl + ')') : r.sabab;
       }
+    });
+  });
+
+  document.querySelectorAll('[data-del-item]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.customItems.splice(Number(btn.getAttribute('data-del-item')), 1);
+      saveState();
+      render();
+      toast('Modda oʻchirildi');
+    });
+  });
+  document.querySelectorAll('[data-del-q]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.customQuestions.splice(Number(btn.getAttribute('data-del-q')), 1);
+      saveState();
+      render();
+      toast('Savol oʻchirildi');
     });
   });
 }
@@ -1573,4 +1645,19 @@ document.addEventListener('DOMContentLoaded', async function () {
   }
 
   render();
+
+  const sec = effectiveUserSecrets();
+  if (sec && sec.proxyUrl) {
+    RegistonTelegram.fetchGlobalConfig(sec).then(function (r) {
+      if (r && r.ok && r.config && r.config.updatedAt && r.config.updatedAt !== state.configUpdatedAt) {
+        if (r.config.meyorlar) state.meyorlar = Object.assign({}, DEFAULT_MEYORLAR, r.config.meyorlar);
+        if (Array.isArray(r.config.customItems)) state.customItems = r.config.customItems;
+        if (Array.isArray(r.config.customQuestions)) state.customQuestions = r.config.customQuestions;
+        if (Array.isArray(r.config.branches) && r.config.branches.length) state.branches = r.config.branches;
+        state.configUpdatedAt = r.config.updatedAt;
+        saveState();
+        render();
+      }
+    }).catch(function () {});
+  }
 });

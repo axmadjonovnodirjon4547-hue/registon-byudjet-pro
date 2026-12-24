@@ -132,4 +132,33 @@ const rNoPass = await worker.fetch(new Request('https://w.dev/submissions', {
 }), { ...env, BOSS_PASSWORD: '', ADMIN_PASSWORD: '' });
 assert.equal(rNoPass.status, 403);
 
-console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (12 assertions)!');
+// 7. Central config sync (/save-config & /get-config) + /setup-webhook
+const rCfgDenied = await worker.fetch(new Request('https://w.dev/save-config', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'WRONG', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ meyorlar: { ishhaqi: 42 } })
+}), env);
+assert.equal(rCfgDenied.status, 403);
+
+const rCfgSave = await worker.fetch(new Request('https://w.dev/save-config', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'BOSS_PASS_99', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ meyorlar: { ishhaqi: 42, oqituvchiFoizi: 32 }, customItems: [{ id: 'c1', nom: 'Kofe', guruh: 'ofis', ekran: 9 }], customQuestions: [{ id: 'q1', label: 'Yangi savol' }] })
+}), env);
+assert.equal((await rCfgSave.json()).ok, true);
+
+const rCfgGet = await worker.fetch(new Request('https://w.dev/get-config', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77' }
+}), env);
+const dCfgGet = await rCfgGet.json();
+assert.equal(dCfgGet.config.meyorlar.ishhaqi, 42);
+assert.equal(dCfgGet.config.customItems.length, 1);
+
+const rHook = await worker.fetch(new Request('https://w.dev/setup-webhook', {
+  method: 'POST',
+  headers: { 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'BOSS_PASS_99', 'X-Pages-Prefix': '/api' }
+}), env);
+assert.equal((await rHook.json()).webhookUrl, 'https://w.dev/api/webhook');
+
+console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (16 assertions)!');

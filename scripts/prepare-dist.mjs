@@ -39,7 +39,13 @@ export default {
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       const stripped = new URL(request.url);
       stripped.pathname = url.pathname.slice(4) || '/';
-      return apiWorker.fetch(new Request(stripped.toString(), request), env, ctx);
+      const headers = new Headers(request.headers);
+      headers.set('X-Pages-Prefix', '/api');
+      return apiWorker.fetch(new Request(stripped.toString(), {
+        method: request.method,
+        headers: headers,
+        body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body
+      }), env, ctx);
     }
     return env.ASSETS.fetch(request);
   }
@@ -47,5 +53,6 @@ export default {
 `;
   fs.writeFileSync(path.join(dist, '_worker.js'), pagesRouter, 'utf8');
 }
+fs.writeFileSync(path.join(dist, '_headers'), '/*\n  Alt-Svc: clear\n', 'utf8');
 
 console.log('✅ Production dist/ tayyorlandi:', dist);

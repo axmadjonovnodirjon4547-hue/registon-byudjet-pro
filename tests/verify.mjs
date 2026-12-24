@@ -74,6 +74,8 @@ const steps = eng.getWizardSteps(customQuestions);
 assert.equal(steps.length, 16, 'Qoʻshimcha savol bilan 16 qadam boʻlishi kerak');
 const resCustom = eng.hisobla({ ...scenarioA, custom_kafe: 1000000 }, null, customItems);
 assert.equal(resCustom.jami, resA.jami + 1000000, 'Qoʻshimcha modda jami xarajatga qoʻshilishi kerak');
+const resStrictMarja = eng.hisobla(scenarioA, { marjaYashil: 35, oqituvchiFoizi: 25 }, null);
+assert.equal(resStrictMarja.status, 'sariq', 'Custom marjaYashil 35% boʻlganda 29% marja sariq boʻlishi kerak');
 
 // 4. Xavfsizlik testlari: Excel formula-injection & XSS escaping
 assert.equal(eng.safeExcelText('=SUM(A1:A10)'), "'=SUM(A1:A10)");

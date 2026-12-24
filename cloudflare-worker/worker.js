@@ -341,6 +341,62 @@ export default {
       return Response.json({ ok: true, submissions: list }, { headers: cors });
     }
 
+    // 9. MARKAZIY SOZLAMALAR (Savollar, Moddalar va Me'yorlarni KV orqali hamma telefonlarga tarqatish)
+    if (url.pathname === '/get-config') {
+      if (!env.BYUDJET_KV) return Response.json({ ok: true, config: null }, { headers: cors });
+      const raw = await env.BYUDJET_KV.get('global:config');
+      return Response.json({ ok: true, config: raw ? JSON.parse(raw) : null }, { headers: cors });
+    }
+
+    if (url.pathname === '/save-config') {
+      if (!env.BOSS_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Serverda BOSS_PASSWORD oʻrnatilmagan.' }, { status: 403, headers: cors });
+      }
+      const roleSecret = request.headers.get('X-Role-Secret') || '';
+      if (roleSecret !== env.BOSS_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Boss paroli notoʻgʻri.' }, { status: 403, headers: cors });
+      }
+      if (!env.BYUDJET_KV) {
+        return Response.json({ ok: false, sabab: 'BYUDJET_KV ulanmagan.' }, { status: 400, headers: cors });
+      }
+      const body = await request.json().catch(() => ({}));
+      const cleanCfg = {
+        meyorlar: body.meyorlar && typeof body.meyorlar === 'object' ? body.meyorlar : {},
+        customItems: Array.isArray(body.customItems) ? body.customItems.slice(0, 50) : [],
+        customQuestions: Array.isArray(body.customQuestions) ? body.customQuestions.slice(0, 50) : [],
+        branches: Array.isArray(body.branches) ? body.branches.slice(0, 100) : [],
+        updatedAt: new Date().toISOString()
+      };
+      await env.BYUDJET_KV.put('global:config', JSON.stringify(cleanCfg));
+      return Response.json({ ok: true, config: cleanCfg }, { headers: cors });
+    }
+
+    // 10. TELEGRAM WEBHOOK NI AVTOMATIK ULASH (Boss paroli bilan!)
+    if (url.pathname === '/setup-webhook') {
+      if (!env.BOSS_PASSWORD && !env.ADMIN_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Serverda BOSS_PASSWORD oʻrnatilmagan.' }, { status: 403, headers: cors });
+      }
+      const roleSecret = request.headers.get('X-Role-Secret') || '';
+      if (roleSecret !== env.BOSS_PASSWORD && roleSecret !== env.ADMIN_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Parol notoʻgʻri.' }, { status: 403, headers: cors });
+      }
+      if (!env.TELEGRAM_BOT_TOKEN) {
+        return Response.json({ ok: false, sabab: 'TELEGRAM_BOT_TOKEN sozlanmagan.' }, { status: 400, headers: cors });
+      }
+      const prefix = request.headers.get('X-Pages-Prefix') || '';
+      const hookUrl = `${url.origin}${prefix}/webhook`;
+      const payload = { url: hookUrl };
+      if (env.TELEGRAM_WEBHOOK_SECRET) payload.secret_token = env.TELEGRAM_WEBHOOK_SECRET;
+      const wr = await fetch(`${botBase}/setWebhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const wd = await wr.json();
+      if (!wd.ok) return Response.json({ ok: false, sabab: wd.description || 'setWebhook xatosi' }, { status: 502, headers: cors });
+      return Response.json({ ok: true, webhookUrl: hookUrl, message: 'Telegram Webhook ulandi!' }, { headers: cors });
+    }
+
     return new Response('Not found', { status: 404, headers: cors });
   }
 };

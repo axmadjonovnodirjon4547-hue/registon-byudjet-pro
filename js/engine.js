@@ -10,14 +10,17 @@
    ===================================================================== */
 
 const DEFAULT_MEYORLAR = {
-  ishhaqi: 45,    // Ish haqi + ijtimoiy soliq (%)
-  bonus: 5,       // Bonuslar (%)
-  bino: 15,       // Arenda + kommunal (%)
-  aloqa: 2,       // Aloqa va bank (%)
-  ofis: 4,        // Ofis va xo'jalik (%)
-  marketing: 7,   // Marketing (%)
-  tamir: 3,       // Ta'mir (%)
-  boshqa: null    // Me'yor yo'q
+  ishhaqi: 45,       // Ish haqi + ijtimoiy soliq (%)
+  bonus: 5,          // Bonuslar (%)
+  bino: 15,          // Arenda + kommunal (%)
+  aloqa: 2,          // Aloqa va bank (%)
+  ofis: 4,           // Ofis va xo'jalik (%)
+  marketing: 7,      // Marketing (%)
+  tamir: 3,          // Ta'mir (%)
+  boshqa: null,      // Me'yor yo'q
+  oqituvchiFoizi: 30,
+  marjaYashil: 25,
+  marjaQizil: 10
 };
 
 const STATUS_CHEGARA = {
@@ -293,6 +296,9 @@ async function hisobImzo(j, lid, customItems) {
 function hisobla(j, customMeyorlar, customItems) {
   j = j || {};
   const MEYORLAR = Object.assign({}, DEFAULT_MEYORLAR, customMeyorlar || {});
+  const oqituvchiTarget = Number(MEYORLAR.oqituvchiFoizi) > 0 ? Number(MEYORLAR.oqituvchiFoizi) : OQITUVCHI_FOIZI;
+  const marjaYashilTarget = Number(MEYORLAR.marjaYashil) > 0 ? Number(MEYORLAR.marjaYashil) : STATUS_CHEGARA.yashil;
+  const marjaQizilTarget = Number(MEYORLAR.marjaQizil) >= 0 && MEYORLAR.marjaQizil !== '' && MEYORLAR.marjaQizil !== null && MEYORLAR.marjaQizil !== undefined ? Number(MEYORLAR.marjaQizil) : STATUS_CHEGARA.qizil;
   const allModdalar = getActiveModdalar(customItems);
   const tushum = son(j.oquvchilar) * son(j.tolov);
   const ulush = function (x) { return tushum > 0 ? x / tushum * 100 : null; };
@@ -302,7 +308,7 @@ function hisobla(j, customMeyorlar, customItems) {
 
   const fond = ISH_HAQI_FOND.reduce(function (s, id) { return s + (summa[id] || 0); }, 0);
   const oqituvchi = (summa.oqituvchi_oylik || 0) + (summa.oqituvchi_avans || 0);
-  const oqituvchiReja = Math.round(tushum * OQITUVCHI_FOIZI / 100);
+  const oqituvchiReja = Math.round(tushum * oqituvchiTarget / 100);
   const oqituvchiUlush = ulush(oqituvchi);
 
   const jami = allModdalar.reduce(function (s, m) { return s + (summa[m.id] || 0); }, 0);
@@ -344,9 +350,9 @@ function hisobla(j, customMeyorlar, customItems) {
     status = 'qizil';
     xulosa = 'Xarajat kiritilmagan. ' + STATUSLAR.qizil.xulosa;
   } else {
-    if (marja < STATUS_CHEGARA.qizil || jami > tushum || oshganlar.length >= STATUS_CHEGARA.qizilOshganGuruh) {
+    if (marja < marjaQizilTarget || jami > tushum || oshganlar.length >= STATUS_CHEGARA.qizilOshganGuruh) {
       status = 'qizil';
-    } else if (marja >= STATUS_CHEGARA.yashil && oshganlar.length === 0) {
+    } else if (marja >= marjaYashilTarget && oshganlar.length === 0) {
       status = 'yashil';
     } else {
       status = 'sariq';
@@ -357,17 +363,17 @@ function hisobla(j, customMeyorlar, customItems) {
   const kamaytirish = function (marjaChegarasi) {
     return tushum > 0 ? Math.max(0, jami - Math.floor(tushum * (100 - marjaChegarasi) / 100)) : 0;
   };
-  const sariqUchun = kamaytirish(STATUS_CHEGARA.qizil);
-  const yashilUchun = kamaytirish(STATUS_CHEGARA.yashil);
+  const sariqUchun = kamaytirish(marjaQizilTarget);
+  const yashilUchun = kamaytirish(marjaYashilTarget);
 
   const keyinJami = jami - amallar.reduce(function (a, g) { return a + g.ortiqcha; }, 0);
   const keyinMarja = tushum > 0 ? (tushum - keyinJami) / tushum * 100 : null;
   let keyinStatus = null;
   if (amallar.length && tushum > 0 && keyinJami > 0) {
-    keyinStatus = keyinMarja < STATUS_CHEGARA.qizil || keyinJami > tushum ? 'qizil'
-      : keyinMarja >= STATUS_CHEGARA.yashil ? 'yashil' : 'sariq';
+    keyinStatus = keyinMarja < marjaQizilTarget || keyinJami > tushum ? 'qizil'
+      : keyinMarja >= marjaYashilTarget ? 'yashil' : 'sariq';
   }
-  const keyinSariqUchun = tushum > 0 ? Math.max(0, keyinJami - Math.floor(tushum * (100 - STATUS_CHEGARA.qizil) / 100)) : 0;
+  const keyinSariqUchun = tushum > 0 ? Math.max(0, keyinJami - Math.floor(tushum * (100 - marjaQizilTarget) / 100)) : 0;
 
   const tavsiyalar = [];
   if (oshganlar.length) {
@@ -404,8 +410,8 @@ function hisobla(j, customMeyorlar, customItems) {
   } else if (kommunal === 0) {
     ogohlar.push('Kommunal toʻlovlar (elektr, suv, chiqindi) 0 — tekshiring.');
   }
-  if (tushum > 0 && Math.abs(oqituvchiUlush - OQITUVCHI_FOIZI) > OQITUVCHI_RUXSAT) {
-    ogohlar.push('Oʻqituvchi ulushi ' + formatFoiz(oqituvchiUlush) + ' — ' + OQITUVCHI_FOIZI + '% (' +
+  if (tushum > 0 && Math.abs(oqituvchiUlush - oqituvchiTarget) > OQITUVCHI_RUXSAT) {
+    ogohlar.push('Oʻqituvchi ulushi ' + formatFoiz(oqituvchiUlush) + ' — ' + oqituvchiTarget + '% (' +
       formatMlnSom(oqituvchiReja) + ') boʻlishi kerak.');
   }
   const avansKop = [];
@@ -444,14 +450,17 @@ function hisobla(j, customMeyorlar, customItems) {
     keyinSariqUchun: keyinSariqUchun,
     tavsiyalar: tavsiyalar,
     maqsadTavsiya: maqsadTavsiya,
-    ogohlar: ogohlar
+    ogohlar: ogohlar,
+    marjaYashil: marjaYashilTarget,
+    marjaQizil: marjaQizilTarget
   };
 }
 
 function keyingiQadamMatni(n) {
+  const yashilChegara = n.marjaYashil || STATUS_CHEGARA.yashil;
   if (n.tushum <= 0) return 'Oʻquvchilar soni va oʻrtacha toʻlovni kiriting (2–3-savollar).';
   if (n.jami <= 0) return 'Xarajatlarni kiriting (4–12-savollar).';
-  if (n.status === 'yashil') return 'Marja ' + STATUS_CHEGARA.yashil + '% dan yuqori va hamma guruh meʼyorda.';
+  if (n.status === 'yashil') return 'Marja ' + yashilChegara + '% dan yuqori va hamma guruh meʼyorda.';
   const oshgan = n.oshganlar.length;
   if (n.status === 'qizil') {
     if (n.sariqUchun > 0) return 'Sariqqa chiqish uchun xarajatni ' + formatMlnSom(n.sariqUchun) + 'ga kamaytiring.';
