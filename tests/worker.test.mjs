@@ -232,4 +232,28 @@ assert.equal(dMyCmt.ok, true);
 assert.equal(dMyCmt.comments.length, 1);
 assert.equal(dMyCmt.comments[0].reply, 'Yangilandi, qayta urinib koʻring');
 
-console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (27 assertions)!');;
+// 8. Telegram @username saqlash (/webhook /start) va @username bilan OTP yuborish
+const rHookUser = await worker.fetch(new Request('https://w.dev/webhook', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': 'HOOK_SEC' },
+  body: JSON.stringify({ message: { chat: { id: 987654321 }, from: { username: 'Ali_Registon' }, text: '/start' } })
+}), envWithAdmin);
+assert.equal(rHookUser.status, 200);
+assert.equal(await envWithAdmin.BYUDJET_KV.get('tguser:ali_registon'), '987654321');
+
+const rOtpUserOk = await worker.fetch(new Request('https://w.dev/send-otp', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77' },
+  body: JSON.stringify({ phone: '+998901112233', fullName: 'Ali', code: '654321', tgChatId: '@Ali_Registon' })
+}), envWithAdmin);
+assert.equal(rOtpUserOk.status, 200);
+assert.equal((await rOtpUserOk.json()).via, 'Foydalanuvchi Telegrami ($0)');
+
+const rOtpMissing = await worker.fetch(new Request('https://w.dev/send-otp', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77' },
+  body: JSON.stringify({ phone: '+998901112233', fullName: 'Vali', code: '111222', tgChatId: '@kimdir_yangi' })
+}), envWithAdmin);
+assert.equal(rOtpMissing.status, 400);
+
+console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (31 assertions)!');;

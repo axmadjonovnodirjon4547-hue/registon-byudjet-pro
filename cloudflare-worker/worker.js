@@ -56,6 +56,10 @@ export default {
         if (update.message) {
           const msg = update.message;
           const chatId = msg.chat?.id;
+          const tgUser = String(msg.from?.username || '').trim().toLowerCase();
+          if (tgUser && chatId && env.BYUDJET_KV) {
+            await env.BYUDJET_KV.put(`tguser:${tgUser}`, String(chatId)).catch(() => {});
+          }
           if (msg.contact && msg.contact.phone_number && chatId && env.BYUDJET_KV) {
             const p = cleanPhone(msg.contact.phone_number);
             if (p) {
@@ -71,12 +75,13 @@ export default {
               });
             }
           } else if (String(msg.text || '').startsWith('/start') && chatId) {
+            const userLine = tgUser ? ` | Username: <code>@${esc(tgUser)}</code>` : '';
             await fetch(`${botBase}/sendMessage`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 chat_id: chatId,
-                text: `👋 Assalomu alaykum! <b>Registon Byudjet Pro</b> botiga xush kelibsiz.\nSizning Chat ID raqamingiz: <code>${chatId}</code>\n\nIlovadan kirish kodi (OTP) toʻgʻri oʻzingizga kelishi uchun pastdagi tugma orqali raqamingizni ulashing:`,
+                text: `👋 Assalomu alaykum! <b>Registon Byudjet Pro</b> botiga xush kelibsiz.\nSizning Chat ID: <code>${chatId}</code>${userLine}\n\nEndi ilovada @username (yoki Chat ID) kiritsangiz kod oʻzingizga boradi. Yoki pastdagi tugma orqali raqamni ulashing:`,
                 parse_mode: 'HTML',
                 reply_markup: {
                   keyboard: [[{ text: '📞 Telefon raqamni ulashish', request_contact: true }]],
@@ -201,12 +206,32 @@ export default {
         return Response.json({ ok: false, sabab: 'Serverda TELEGRAM_BOT_TOKEN hali sozlanmagan' }, { status: 400, headers: cors });
       }
 
-      // KV da foydalanuvchining bog'langan Telegram chat_id si bo'lsa, to'g'ri o'ziga boradi!
+      // KV da @username yoki telefon raqamiga bog'langan Telegram chat_id bo'lsa, to'g'ri o'ziga boradi!
+      const rawInput = String(body.tgChatId || '').trim();
+      let resolvedChat = '';
+      let viaUser = false;
+      if (rawInput && (/^@/.test(rawInput) || /[a-zA-Z]/.test(rawInput))) {
+        const uname = rawInput.replace(/^@+/, '').toLowerCase();
+        if (env.BYUDJET_KV) {
+          try { resolvedChat = (await env.BYUDJET_KV.get(`tguser:${uname}`)) || ''; } catch (_) {}
+        }
+        if (!resolvedChat) {
+          return Response.json({
+            ok: false,
+            sabab: `@${uname} hali @antimoliyabot da /start bosmagan! Avval Telegramda @antimoliyabot ni ochib /start bosing (yoki maydonni boʻsh qoldiring).`
+          }, { status: 400, headers: cors });
+        }
+        viaUser = true;
+      } else if (rawInput) {
+        resolvedChat = rawInput.replace(/[^0-9-]/g, '');
+        viaUser = !!resolvedChat;
+      }
+
       let linkedChat = '';
-      if (env.BYUDJET_KV) {
+      if (!resolvedChat && env.BYUDJET_KV) {
         try { linkedChat = (await env.BYUDJET_KV.get(`phone:${phone}`)) || ''; } catch (_) {}
       }
-      const targetChat = String(body.tgChatId || linkedChat || env.TELEGRAM_CHAT_ID || '').replace(/[^0-9-]/g, '');
+      const targetChat = resolvedChat || linkedChat || String(env.TELEGRAM_CHAT_ID || '').replace(/[^0-9-]/g, '');
       if (!targetChat) return Response.json({ ok: false, sabab: 'Telegram Chat ID sozlanmagan' }, { status: 400, headers: cors });
 
       const safeMsg = `🔐 <b>REGISTON BYUDJET — TASDIQLASH KODI</b>\n👤 ${fullName}\n📞 +${esc(phone)}\n🔑 Kod: <code>${code}</code>\n⏱ <i>5 daqiqa amal qiladi</i>`;
@@ -219,7 +244,7 @@ export default {
       if (!td.ok) return Response.json({ ok: false, sabab: td.description }, { status: 502, headers: cors });
       return Response.json({
         ok: true,
-        via: linkedChat || body.tgChatId ? 'Foydalanuvchi Telegrami ($0)' : 'Admin/Boss Telegrami ($0)'
+        via: viaUser || linkedChat ? 'Foydalanuvchi Telegrami ($0)' : 'Admin/Boss Telegrami ($0)'
       }, { headers: cors });
     }
 

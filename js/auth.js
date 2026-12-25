@@ -110,7 +110,8 @@ const RegistonAuth = (function () {
           })
         });
         const d = await r.json().catch(function () { return {}; });
-        if (r.ok && d.ok) return { ok: true, via: d.via || 'Telegram/SMS (Worker)', message: '6 xonali kod yuborildi!' };
+        if (r.ok && d.ok) return { ok: true, via: d.via || 'Telegram/SMS (Worker)', message: '6 xonali kod yuborildi (' + (d.via || 'Telegram') + ')!' };
+        if (d && d.sabab && !(secrets && secrets.botToken)) return { ok: false, sabab: d.sabab };
       } catch (_) {}
     }
 

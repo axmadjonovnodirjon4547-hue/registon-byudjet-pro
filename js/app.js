@@ -119,7 +119,7 @@ function autoPagesApiUrl() {
   try {
     const h = window.location.hostname;
     if (/\.pages\.dev$/i.test(h)) return window.location.origin + '/api';
-    if (h === 'axmadjonovnodirjon4547-hue.github.io') return PUBLIC_PAGES_API;
+    if (/\.github\.io$/i.test(h)) return PUBLIC_PAGES_API;
   } catch (_) {}
   return '';
 }
@@ -491,7 +491,7 @@ function viewAuth() {
           '<div class="field"><label for="a-phone">Telefon raqamingiz</label><div class="input-box has-prefix"><span class="input-prefix">+998</span><input id="a-phone" type="tel" inputmode="numeric" value="' + escapeHtml(telFormat(d.phone)) + '" placeholder="90 123 45 67"></div></div>' +
           '<div class="field"><label for="a-pass">Parol oʻylab toping (kamida 4 belgi)</label><div class="input-box"><input id="a-pass" type="password" value="' + escapeHtml(d.password) + '" placeholder="••••"></div></div>' +
           adminSecField +
-          '<div class="field"><label for="a-tgid">Shaxsiy Telegram Chat ID (ixtiyoriy — kod toʻgʻri oʻzingizga borishi uchun)</label><p class="field-hint">Agar boʻsh qoldirsangiz, kod Admin/Boss Telegramiga boradi (yoki Eskiz SMS ulanganda SMS keladi).</p><div class="input-box"><input id="a-tgid" type="text" value="' + escapeHtml(d.tgChatId) + '" placeholder="Masalan: 123456789 (@myidbot dan)"></div></div>' +
+          '<div class="field"><label for="a-tgid">Telegram @username yoki Chat ID (ixtiyoriy)</label><p class="field-hint">Avval Telegramda @antimoliyabot da /start bosing va @username yozing (kod oʻzingizga boradi). Boʻsh qoldirsangiz Admin botiga keladi.</p><div class="input-box"><input id="a-tgid" type="text" value="' + escapeHtml(d.tgChatId) + '" placeholder="Masalan: @ali_uz yoki 123456789"></div></div>' +
           (state.otpSent
             ? '<div class="live-banner ok" style="margin-bottom:14px;">' + escapeHtml(state.otpStatus) + '</div>' +
               '<div class="field"><label for="a-otp">6 xonali tasdiqlash kodi</label><div class="input-box"><input id="a-otp" type="text" inputmode="numeric" maxlength="6" value="' + escapeHtml(d.otpCode) + '" placeholder="123456"></div></div>'
