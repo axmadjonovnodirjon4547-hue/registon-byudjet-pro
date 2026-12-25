@@ -498,7 +498,7 @@ function viewAuth() {
       '</div>' +
       (isReg
         ? '<h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">' + roleWord + ' — Roʻyxatdan oʻtish</h1>' +
-          '<p class="muted" style="margin:0 0 18px;">Ism, familiya, telefon va parol kiriting. Tasdiqlash kodi Telegram bot (yoki SMS Worker) orqali yuboriladi.</p>' +
+          '<p class="muted" style="margin:0 0 18px;">Maʼlumotlaringizni kiriting, botga Start bosing va kodni olib kiring.</p>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
             '<div class="field"><label for="a-fname">Ism</label><div class="input-box"><input id="a-fname" type="text" value="' + escapeHtml(d.firstName) + '" placeholder="Ali"></div></div>' +
             '<div class="field"><label for="a-lname">Familiya</label><div class="input-box"><input id="a-lname" type="text" value="' + escapeHtml(d.lastName) + '" placeholder="Valiyev"></div></div>' +
@@ -508,22 +508,19 @@ function viewAuth() {
           adminSecField +
           '<div style="margin:6px 0 14px;padding:14px;border-radius:14px;border:1.5px solid rgba(37,99,235,0.22);background:#F8FAFC;">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-              '<strong style="font-size:13px;">1-qadam: Telegram botga /start bosing</strong>' +
-              '<span class="pill-status ' + (state.tgLinked === true ? 'pill-yashil' : 'pill-sariq') + '">' + (state.tgLinked === true ? '✅ Bot ulangan' : '⏳ Kutilmoqda') + '</span>' +
+              '<strong style="font-size:13px;">1-qadam: Telegram botga Start bosing</strong>' +
+              '<span class="pill-status ' + (state.tgLinked === true ? 'pill-yashil' : 'pill-sariq') + '">' + (state.tgLinked === true ? '✅ Bot ulandi' : '⏳ Kutilmoqda') + '</span>' +
             '</div>' +
-            '<p class="muted" style="margin:0 0 10px;font-size:12px;">Botga kirib Start bosing — telefon raqamingiz avtomatik ulanadi va 6 xonali kod Telegramingizga keladi.</p>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-              '<a id="btn-tg-start" href="' + escapeHtml('https://t.me/' + (state.botUsername || 'antimoliyabot') + (d.phone && d.phone.length === 9 ? ('?start=reg_998' + d.phone) : '')) + '" target="_blank" rel="noopener noreferrer" class="btn btn-tg" style="text-decoration:none;flex:1;min-width:210px;">' + ICONS.send + ' @antimoliyabot ga /start bosish</a>' +
-              '<button type="button" class="btn btn-soft" data-action="check-tg-link">Tekshirish</button>' +
-            '</div>' +
+            '<p class="muted" style="margin:0 0 10px;font-size:12px;">Tugmani bosib Telegramda <b>Start</b> bosing, keyin qaytib <b>Kod olish</b> ni bosing — avtomatik tekshiriladi.</p>' +
+            '<a id="btn-tg-start" href="' + escapeHtml('https://t.me/' + (state.botUsername || 'antimoliyabot') + (d.phone && d.phone.length === 9 ? ('?start=reg_998' + d.phone) : '')) + '" target="_blank" rel="noopener noreferrer" class="btn btn-tg" style="text-decoration:none;width:100%;">' + ICONS.send + ' @antimoliyabot ga Start bosish</a>' +
           '</div>' +
           (state.otpSent
             ? '<div class="live-banner ok" style="margin-bottom:14px;">' + escapeHtml(state.otpStatus) + '</div>' +
-              '<div class="field"><label for="a-otp">6 xonali tasdiqlash kodi</label><div class="input-box"><input id="a-otp" type="text" inputmode="numeric" maxlength="6" value="' + escapeHtml(d.otpCode) + '" placeholder="123456"></div></div>'
+              '<div class="field"><label for="a-otp">3-qadam: Bot yuborgan 6 xonali kodni kiriting</label><div class="input-box"><input id="a-otp" type="text" inputmode="numeric" maxlength="6" value="' + escapeHtml(d.otpCode) + '" placeholder="123456"></div></div>'
             : '') +
           '<p id="auth-err" class="err-text hidden" role="alert"></p>' +
           '<div class="wizard-foot">' +
-            '<button type="button" class="btn btn-tg" data-action="send-otp">' + ICONS.send + (state.otpSent ? ' Kodni qayta yuborish' : ' Telegram / SMS kod olish') + '</button>' +
+            '<button type="button" class="btn ' + (state.otpSent ? 'btn-soft' : 'btn-primary') + '" data-action="send-otp">' + ICONS.send + (state.otpSent ? ' Kodni qayta olish' : ' 2-qadam: Kod olish') + '</button>' +
             (state.otpSent ? '<button type="button" class="btn btn-primary" data-action="verify-register">Tasdiqlab kirish</button>' : '') +
           '</div>'
         : '<h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">' + roleWord + ' — Telefon va parol bilan kirish</h1>' +
@@ -1232,8 +1229,8 @@ function botCardHtml() {
       '</div>' +
       '<div id="bot-test-res" class="live-banner hidden" style="margin-bottom:12px;"></div>' +
       (autoPagesApiUrl() && !s.proxyUrl
-        ? '<div class="live-banner ok" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v22</b> · Worker API ulangan: <code>' + escapeHtml(autoPagesApiUrl()) + '</code></div>'
-        : '<div class="live-banner" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v22</b></div>') +
+        ? '<div class="live-banner ok" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v23</b> · Worker API ulangan: <code>' + escapeHtml(autoPagesApiUrl()) + '</code></div>'
+        : '<div class="live-banner" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v23</b></div>') +
       '<details style="border-top:1px solid var(--border);padding-top:12px;">' +
         '<summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-2);">Qoʻshimcha: Cloudflare Worker & Gemini AI kaliti (ixtiyoriy)</summary>' +
         '<div style="margin-top:12px;">' +
@@ -2664,6 +2661,29 @@ document.addEventListener('DOMContentLoaded', async function () {
       if (reg && reg.update) reg.update().catch(function () {});
     }).catch(function () {});
   }
+
+  let tgCheckBusy = false;
+  async function autoSyncTgLink() {
+    if (tgCheckBusy) return;
+    if (state.view !== 'auth' || state.authMode !== 'register' || state.tgLinked === true) return;
+    if (!state.authDraft.phone || state.authDraft.phone.length !== 9) return;
+    const tSec = effectiveUserSecrets();
+    if (!tSec || !tSec.proxyUrl) return;
+    tgCheckBusy = true;
+    try {
+      const chk = await RegistonTelegram.checkTgLink(tSec, state.authDraft.phone, '');
+      if (chk && chk.ok && chk.data && chk.data.linked) {
+        state.tgLinked = true;
+        render();
+        toast('✅ Bot ulandi — endi «Kod olish» ni bosing!');
+      }
+    } catch (_) {}
+    tgCheckBusy = false;
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') autoSyncTgLink();
+  });
+  window.addEventListener('focus', autoSyncTgLink);
 
   render();
 
