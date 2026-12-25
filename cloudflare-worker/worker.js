@@ -49,7 +49,7 @@ export default {
       }
       const r = await fetch(`${botBase}/getMe`);
       const d = await r.json();
-      return Response.json({ ok: !!d.ok, botName: d.ok ? ('@' + d.result.username) : '', hasKv: !!env.BYUDJET_KV, hasAi: !!env.GEMINI_API_KEY, version: 'v23' }, { headers: cors });
+      return Response.json({ ok: !!d.ok, botName: d.ok ? ('@' + d.result.username) : '', hasKv: !!env.BYUDJET_KV, hasAi: !!env.GEMINI_API_KEY, version: 'v24' }, { headers: cors });
     }
 
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: cors });

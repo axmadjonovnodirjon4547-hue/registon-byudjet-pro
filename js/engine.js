@@ -318,7 +318,9 @@ function hisobla(j, customMeyorlar, customItems) {
   const marjaYashilTarget = Number(MEYORLAR.marjaYashil) > 0 ? Number(MEYORLAR.marjaYashil) : STATUS_CHEGARA.yashil;
   const marjaQizilTarget = Number(MEYORLAR.marjaQizil) >= 0 && MEYORLAR.marjaQizil !== '' && MEYORLAR.marjaQizil !== null && MEYORLAR.marjaQizil !== undefined ? Number(MEYORLAR.marjaQizil) : STATUS_CHEGARA.qizil;
   const allModdalar = getActiveModdalar(customItems);
-  const pulliOquvchilar = son(j.oquvchilar);
+  const bazaviyOquvchi = son(j.oquvchilar);
+  const yangiOquvchi = son(j.yangiOquvchilar);
+  const pulliOquvchilar = bazaviyOquvchi + yangiOquvchi;
   const bruttoTushum = pulliOquvchilar * son(j.tolov);
   const chegirmaSoni = Math.min(son(j.chegirmaSoni), pulliOquvchilar);
   const chegirmaFoiz = Math.min(100, Math.max(0, Number(j.chegirmaFoiz) || 0));
@@ -507,6 +509,8 @@ function hisobla(j, customMeyorlar, customItems) {
   const grantQoplashOquvchi = grantJamiXarajat > 0 && grantNarx > 0 ? Math.ceil(grantJamiXarajat / grantMarginPerPaid) : 0;
 
   return {
+    bazaviyOquvchi: bazaviyOquvchi,
+    yangiOquvchilar: yangiOquvchi,
     oquvchilar: pulliOquvchilar,
     jamiAktivOquvchi: jamiAktivOquvchi,
     tolov: son(j.tolov),

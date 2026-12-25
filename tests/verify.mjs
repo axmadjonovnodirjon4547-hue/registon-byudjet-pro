@@ -152,3 +152,19 @@ console.log('   Scenario A:', resA.status.toUpperCase(), '| Marja:', resA.marja.
 console.log('   Scenario B:', resB.status.toUpperCase(), '| Marja:', resB.marja.toFixed(1) + '%', '| Ogohlar:', resB.ogohlar.length);
 console.log('   Custom Extensibility: 16 steps verified, +1 mln custom item -> Jami:', eng.formatSom(resCustom.jami));
 console.log('   SHA-256:', hash1, '!=', hash3);
+
+// 7. Reja (aktiv + yangi) va aniq chegirma puli testi (500 + 50 = 550 x 400k = 220M - 20M = 200M)
+const resPlan = eng.hisobla({
+  oy: '2026-12',
+  oquvchilar: 500,
+  yangiOquvchilar: 50,
+  tolov: 400000,
+  chegirmaSoni: 40,
+  chegirmaSumma: 20000000,
+  oqituvchi_oylik: 60000000
+});
+assert.equal(resPlan.oquvchilar, 550);
+assert.equal(resPlan.bruttoTushum, 220000000);
+assert.equal(resPlan.chegirmaSumma, 20000000);
+assert.equal(resPlan.tushum, 200000000);
+console.log('   Plan + Exact Chegirma: 500+50=550 | Brutto 220M - 20M = Real 200M OK');
