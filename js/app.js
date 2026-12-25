@@ -255,6 +255,7 @@ function toast(msg) {
 }
 
 function bind3DTilt() {
+  if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   document.querySelectorAll('.hero-3d').forEach(function (card) {
     card.addEventListener('pointermove', function (ev) {
       const rect = card.getBoundingClientRect();
@@ -456,10 +457,22 @@ function render() {
       '</div>' +
       '<main class="main-content" id="main-content">' + contentHtml + '</main>' +
     '</div>' +
-    '<nav class="mobile-dock" style="grid-template-columns:repeat(' + Math.min(navItems.length, 5) + ', 1fr);" aria-label="Pastki menyu">' +
+    '<nav class="mobile-dock" aria-label="Pastki menyu">' +
       navItems.map(function (it) {
-        return '<button type="button" class="dock-btn' + (activeNav === it.id ? ' active' : '') + '" data-nav="' + it.id + '">' +
-          it.icon + '<span>' + escapeHtml(it.label) + '</span></button>';
+        const shortLbl = ({
+          home: 'Panel',
+          forma: 'Yangi',
+          result: 'Natija',
+          ai: 'AI',
+          coins: 'Reyting',
+          archive: 'Arxiv',
+          settings: 'Sozlama',
+          profiles: 'Profil',
+          auth: 'Kirish',
+          bot: 'Bot'
+        })[it.id] || (it.id === 'inbox' ? it.label.replace('Kelganlar', 'Kelgan') : it.label);
+        return '<button type="button" class="dock-btn' + (activeNav === it.id ? ' active' : '') + '" data-nav="' + it.id + '" title="' + escapeHtml(it.label) + '">' +
+          it.icon + '<span>' + escapeHtml(shortLbl) + '</span></button>';
       }).join('') +
     '</nav>';
 
@@ -479,7 +492,7 @@ function viewAuth() {
     : '';
   return '' +
     '<div class="card-3d wizard-card">' +
-      '<div style="display:flex;gap:8px;margin-bottom:20px;">' +
+      '<div class="auth-tabs" style="display:flex;gap:8px;margin-bottom:20px;">' +
         '<button type="button" class="btn ' + (isReg ? 'btn-primary' : 'btn-soft') + '" style="flex:1;" data-auth-tab="register">Roʻyxatdan oʻtish</button>' +
         '<button type="button" class="btn ' + (!isReg ? 'btn-primary' : 'btn-soft') + '" style="flex:1;" data-auth-tab="login">Kirish (Login/Parol)</button>' +
       '</div>' +
@@ -729,7 +742,7 @@ function viewForma() {
   const total = getWizardSteps(state.customQuestions).length;
   return '' +
     '<div class="card-3d wizard-card">' +
-      (isUser ? '<div class="live-banner" style="margin:0 0 16px;">Oddiy foydalanuvchi kabineti: byudjetni toʻldiring, javobni koʻrib PDF yuklab oling.</div>' : '') +
+      (isUser ? '<div class="live-banner" style="margin:0 0 16px;">Oddiy foydalanuvchi kabineti: savollarga javob bering, javobni koʻrib PDF yuklab oling.</div>' : '') +
       '<h1 style="margin:0 0 6px;font-size:24px;font-weight:800;">Korxona, filial va masʼul maʼlumotlari</h1>' +
       '<p class="muted" style="margin:0 0 20px;">Korxona va filial nomini qoʻlda yozing — boshqa tashkilot va filiallar ham bemalol ishlata oladi.</p>' +
       '<div class="field">' +
@@ -852,7 +865,7 @@ function viewWizard() {
       }).join('') + '</select></div></div>';
   } else if (wk.tur === 'son') {
     body = moneyFieldHtml(wk.id, wk.yorliq, '', wk.birlik);
-    if (wk.id === 'oquvchilar') {
+    if (wk.id === 'oquvchilar' && state.role !== 'user') {
       body += '<div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
         (state.role === 'boss' && effectiveSecrets().proxyUrl
           ? '<button type="button" class="btn btn-primary" style="min-height:42px;font-size:13px;" data-action="pull-dangara">' + ICONS.bot + ' Dangʻara EduTizimdan tortish</button>'
@@ -862,11 +875,13 @@ function viewWizard() {
       '</div>';
     }
     if (wk.tushum) {
-      const hasProj = state.role === 'boss'
-        ? !!(j.grantLoyihaNom || j.grantFan || j.grantSoni || j.chegirmaSoni || j.grantLoyihaXarajat)
-        : !!(j.grantLoyihaNom || j.grantFan || j.grantSoni || j.grantLoyihaXarajat);
-      body += '<div id="live-tushum" class="live-banner"></div>' +
-        projectGrantBlockHtml(j, hasProj, state.role === 'boss' ? 'Loyihalar (IELTS granti / Olimpiada) va Chegirmali oʻquvchilar' : 'Loyihalar (IELTS granti / Olimpiada)');
+      body += '<div id="live-tushum" class="live-banner"></div>';
+      if (state.role !== 'user') {
+        const hasProj = state.role === 'boss'
+          ? !!(j.grantLoyihaNom || j.grantFan || j.grantSoni || j.chegirmaSoni || j.grantLoyihaXarajat)
+          : !!(j.grantLoyihaNom || j.grantFan || j.grantSoni || j.grantLoyihaXarajat);
+        body += projectGrantBlockHtml(j, hasProj, state.role === 'boss' ? 'Loyihalar (IELTS granti / Olimpiada) va Chegirmali oʻquvchilar' : 'Loyihalar (IELTS granti / Olimpiada)');
+      }
     }
   } else if (wk.tur === 'guruh') {
     const items = allModdalar.filter(function (m) { return m.ekran === wk.ekran; });
@@ -876,7 +891,7 @@ function viewWizard() {
         return moneyFieldHtml(m.id, m.nom, hint, 'soʻm') +
           (m.id === 'oqituvchi_avans' ? '<div id="live-teacher" class="live-banner"></div>' : '');
       }).join('') +
-      (wk.ekran === 12 ? projectGrantBlockHtml(j, true, 'Loyiha kiritish (IELTS granti / Mudir olimpiadasi)') : '') +
+      (wk.ekran === 12 && state.role !== 'user' ? projectGrantBlockHtml(j, true, 'Loyiha kiritish (IELTS granti / Mudir olimpiadasi)') : '') +
       '<div id="live-group" class="live-banner"></div>';
   } else if (wk.tur === 'tanlov') {
     const opts = TANLOVLAR[wk.variantlar] || [];
@@ -925,7 +940,7 @@ function updateLiveIndicators() {
   const lt = document.getElementById('live-tushum');
   if (lt) {
     const c = hisobla(j, state.meyorlar, state.customItems);
-    lt.textContent = c.chegirmaSumma > 0
+    lt.textContent = (state.role !== 'user' && c.chegirmaSumma > 0)
       ? ('Real tushum: ' + formatSon(c.bruttoTushum) + ' − ' + formatSon(c.chegirmaSumma) + ' chegirma = ' + formatSom(c.tushum))
       : ('Reja tushum: ' + formatSon(c.oquvchilar) + ' × ' + formatSon(c.tolov) + ' = ' + formatSom(c.tushum));
   }
@@ -990,7 +1005,7 @@ function viewResult() {
             '<p class="hero-sub">' + escapeHtml(n.xulosa) + ' ' + escapeHtml(keyingiQadamMatni(n)) + '</p>' +
             '<div class="hero-actions">' +
               '<button type="button" class="btn btn-white" data-action="download-pdf">' + ICONS.pdf + ' PDF yuklab olish</button>' +
-              '<button type="button" class="btn btn-excel" data-action="download-excel">' + ICONS.excel + ' Excel (.xlsx)</button>' +
+              (!isUser ? '<button type="button" class="btn btn-excel" data-action="download-excel">' + ICONS.excel + ' Excel (.xlsx)</button>' : '') +
               '<button type="button" class="btn btn-glass" data-action="run-ai">' + ICONS.spark + ' AI Analiz (ixtiyoriy)</button>' +
               '<button type="button" class="btn btn-glass" data-nav="comments">' + ICONS.chat + ' Izoh / Savol</button>' +
               (hasDelivery || !isUser ? '<button type="button" class="btn btn-tg" data-action="send-telegram">' + ICONS.send + (isUser ? ' Adminga yuborish' : ' Telegramga yuborish') + '</button>' : '') +
@@ -1009,11 +1024,11 @@ function viewResult() {
     (state.tgStatus ? '<div class="live-banner ' + (state.tgStatus === 'ok' ? 'ok' : (state.tgStatus === 'err' ? 'warn' : '')) + '" style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;" role="status"><span>' + escapeHtml(state.tgMessage) + '</span>' + (state.tgStatus === 'err' && !isUser ? '<button type="button" class="btn btn-soft" style="min-height:38px;" data-nav="' + (state.role === 'admin' ? 'bot' : 'settings') + '">Bot sozlamalari</button>' : '') + '</div>' : '') +
     (state.aiReport ? renderAiReportCard(state.aiReport) : '') +
     '<div class="grid-kpi">' +
-      '<div class="card-3d"><div class="kpi-icon">' + ICONS.users + '</div><div class="kpi-lbl">Real Tushum</div><div class="kpi-val">' + formatSom(n.tushum) + '</div><div class="kpi-sub">' + n.oquvchilar + ' pulli × ' + formatSon(n.tolov) + (n.grantSoni ? (' · +' + n.grantSoni + ' grant = ' + n.jamiAktivOquvchi + ' aktiv') : '') + (n.chegirmaSumma ? (' · Chegirma: -' + formatMlnSom(n.chegirmaSumma)) : '') + '</div></div>' +
-      '<div class="card-3d"><div class="kpi-icon">' + ICONS.chart + '</div><div class="kpi-lbl">Jami xarajat</div><div class="kpi-val">' + formatSom(n.jami) + '</div><div class="kpi-sub">Oʻqituvchi ulushi: ' + formatFoiz(n.oqituvchiUlush) + (n.grantUstozXarajat ? (' (Grant: +' + formatMlnSom(n.grantUstozXarajat) + ')') : '') + '</div></div>' +
+      '<div class="card-3d"><div class="kpi-icon">' + ICONS.users + '</div><div class="kpi-lbl">Real Tushum</div><div class="kpi-val">' + formatSom(n.tushum) + '</div><div class="kpi-sub">' + n.oquvchilar + ' oʻquvchi × ' + formatSon(n.tolov) + (!isUser && n.grantSoni ? (' · +' + n.grantSoni + ' grant = ' + n.jamiAktivOquvchi + ' aktiv') : '') + (!isUser && n.chegirmaSumma ? (' · Chegirma: -' + formatMlnSom(n.chegirmaSumma)) : '') + '</div></div>' +
+      '<div class="card-3d"><div class="kpi-icon">' + ICONS.chart + '</div><div class="kpi-lbl">Jami xarajat</div><div class="kpi-val">' + formatSom(n.jami) + '</div><div class="kpi-sub">Oʻqituvchi ulushi: ' + formatFoiz(n.oqituvchiUlush) + (!isUser && n.grantUstozXarajat ? (' (Grant: +' + formatMlnSom(n.grantUstozXarajat) + ')') : '') + '</div></div>' +
       '<div class="card-3d"><div class="kpi-icon">' + ICONS.shield + '</div><div class="kpi-lbl">Yaxlitlik SHA-256</div><div class="kpi-val" style="font-size:19px;">' + escapeHtml(l.sha || 'Hisoblanmoqda') + '</div><div class="kpi-sub">Sana: ' + escapeHtml(l.sana || bugun()) + '</div></div>' +
     '</div>' +
-    ((n.grantSoni > 0 || n.grantJamiXarajat > 0 || n.chegirmaSumma > 0) ? '<div class="card-3d" style="margin-bottom:18px;border:1.5px solid rgba(37,99,235,0.28);">' +
+    (!isUser && (n.grantSoni > 0 || n.grantJamiXarajat > 0 || n.chegirmaSumma > 0) ? '<div class="card-3d" style="margin-bottom:18px;border:1.5px solid rgba(37,99,235,0.28);">' +
       '<h2 class="section-title">' + escapeHtml((n.grantLoyihaNom || 'Loyiha') + (n.grantFan ? ' · ' + n.grantFan : '')) + ' (' + n.grantFoiz + '% grant × ' + n.grantMuddatOy + ' oy) taʼsiri</h2>' +
       '<div class="grid-kpi" style="margin:10px 0 0;">' +
         '<div style="background:var(--surface-alt);padding:12px;border-radius:14px;"><div class="kpi-lbl">Jami aktiv & Tushum</div><div class="kpi-val" style="font-size:18px;">' + n.jamiAktivOquvchi + ' nafar</div><div class="kpi-sub">' + n.oquvchilar + ' pulli + ' + n.grantSoni + ' grant (oylik tushum: +' + formatMlnSom(n.grantTushumOylik) + ')</div></div>' +
