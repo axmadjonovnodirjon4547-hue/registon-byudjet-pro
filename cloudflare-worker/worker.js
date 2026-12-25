@@ -710,6 +710,50 @@ export default {
       return Response.json({ ok: true, comment: item }, { headers: cors });
     }
 
+    // 18. FAQAT BOSS UCHUN DANG'ARA FILIALI EDUTIZIM FAKTLARI (MCP -> KV -> Boss)
+    if (url.pathname === '/save-dangara-snapshot') {
+      if (!env.BOSS_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Serverda BOSS_PASSWORD oʻrnatilmagan.' }, { status: 403, headers: cors });
+      }
+      const roleSecret = request.headers.get('X-Role-Secret') || '';
+      if (roleSecret !== env.BOSS_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Faqat Boss paroli bilan saqlanadi.' }, { status: 403, headers: cors });
+      }
+      if (!env.BYUDJET_KV) {
+        return Response.json({ ok: false, sabab: 'BYUDJET_KV ulanmagan.' }, { status: 400, headers: cors });
+      }
+      const body = await request.json().catch(() => ({}));
+      const cleanNum = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v) || 0)));
+      const snap = {
+        branchName: "Dang'ara filiali",
+        branchId: '66851c5fa4e71a8171f4fa10',
+        oquvchilar: cleanNum(body.oquvchilar, 50000),
+        tolov: cleanNum(body.tolov, 100000000),
+        chegirmaSoni: cleanNum(body.chegirmaSoni, 50000),
+        chegirmaFoiz: Math.min(100, cleanNum(body.chegirmaFoiz, 100)),
+        chegirmaSumma: cleanNum(body.chegirmaSumma, 10000000000),
+        source: String(body.source || 'EduTizim MCP').slice(0, 80),
+        updatedAt: String(body.updatedAt || new Date().toISOString()).slice(0, 40)
+      };
+      await env.BYUDJET_KV.put('edutizim:dangara', JSON.stringify(snap));
+      return Response.json({ ok: true, snapshot: snap }, { headers: cors });
+    }
+
+    if (url.pathname === '/get-dangara-snapshot') {
+      if (!env.BOSS_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Serverda BOSS_PASSWORD oʻrnatilmagan.' }, { status: 403, headers: cors });
+      }
+      const roleSecret = request.headers.get('X-Role-Secret') || '';
+      if (roleSecret !== env.BOSS_PASSWORD) {
+        return Response.json({ ok: false, sabab: 'Dangʻara EduTizim maʼlumotlari faqat Boss uchun.' }, { status: 403, headers: cors });
+      }
+      if (!env.BYUDJET_KV) {
+        return Response.json({ ok: false, sabab: 'BYUDJET_KV ulanmagan.' }, { status: 400, headers: cors });
+      }
+      const raw = await env.BYUDJET_KV.get('edutizim:dangara');
+      return Response.json({ ok: true, snapshot: raw ? JSON.parse(raw) : null }, { headers: cors });
+    }
+
     return new Response('Not found', { status: 404, headers: cors });
   }
 };

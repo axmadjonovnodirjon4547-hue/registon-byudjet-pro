@@ -823,8 +823,10 @@ function projectGrantBlockHtml(j, openByDefault, headingText) {
       '</select></div></div>' +
       '<div class="field" style="margin-bottom:8px;"><label for="inp-grantUstozFoiz">Ustoz oyligi ulushi (%)</label><div class="input-box has-unit"><input id="inp-grantUstozFoiz" data-num-pct="grantUstozFoiz" type="number" min="0" max="100" value="' + escapeHtml(guPct) + '"><span class="input-unit">%</span></div></div>' +
       '<div class="field" style="margin-bottom:8px;"><label for="inp-grantLoyihaXarajat">Olimpiada / mukofot qoʻshimcha xarajati</label><div class="input-box has-unit"><input id="inp-grantLoyihaXarajat" data-num="grantLoyihaXarajat" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(glStr) + '"><span class="input-unit">soʻm</span></div></div>' +
-      '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaSoni">Chegirmali oʻquvchilar (pulli ichidan)</label><div class="input-box has-unit"><input id="inp-chegirmaSoni" data-num="chegirmaSoni" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(csStr) + '"><span class="input-unit">nafar</span></div></div>' +
-      '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaFoiz">Oʻrtacha chegirma foizi (%)</label><div class="input-box has-unit"><input id="inp-chegirmaFoiz" data-num-pct="chegirmaFoiz" type="number" min="0" max="100" placeholder="0" value="' + escapeHtml(cfPct) + '"><span class="input-unit">%</span></div></div>' +
+      (state.role === 'boss'
+        ? '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaSoni">Chegirmali oʻquvchilar (Dangʻara / Boss)</label><div class="input-box has-unit"><input id="inp-chegirmaSoni" data-num="chegirmaSoni" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(csStr) + '"><span class="input-unit">nafar</span></div></div>' +
+          '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaFoiz">Oʻrtacha chegirma foizi (%)</label><div class="input-box has-unit"><input id="inp-chegirmaFoiz" data-num-pct="chegirmaFoiz" type="number" min="0" max="100" placeholder="0" value="' + escapeHtml(cfPct) + '"><span class="input-unit">%</span></div></div>'
+        : '') +
     '</div>' +
     '<div id="live-grant" class="live-banner"></div>' +
   '</details>';
@@ -852,14 +854,19 @@ function viewWizard() {
     body = moneyFieldHtml(wk.id, wk.yorliq, '', wk.birlik);
     if (wk.id === 'oquvchilar') {
       body += '<div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
-        '<label class="btn btn-excel" style="min-height:42px;font-size:13px;cursor:pointer;">' + ICONS.excel + ' EduTizim Excel (.xlsx/.csv) dan avtomat yuklash<input id="inp-edutizim-file" type="file" accept=".xlsx,.csv" class="hidden"></label>' +
-        '<span class="muted" style="font-size:12px;">Oʻquvchilar va chegirmali oʻquvchilarni xatosiz toʻldiradi.</span>' +
+        (state.role === 'boss' && effectiveSecrets().proxyUrl
+          ? '<button type="button" class="btn btn-primary" style="min-height:42px;font-size:13px;" data-action="pull-dangara">' + ICONS.bot + ' Dangʻara EduTizimdan tortish</button>'
+          : '') +
+        '<label class="btn btn-excel" style="min-height:42px;font-size:13px;cursor:pointer;">' + ICONS.excel + ' Excel (.xlsx/.csv) dan yuklash<input id="inp-edutizim-file" type="file" accept=".xlsx,.csv" class="hidden"></label>' +
+        '<span class="muted" style="font-size:12px;">' + (state.role === 'boss' ? 'Dangʻara faktlari va chegirmalarni toʻldiradi (ixtiyoriy).' : 'Ixtiyoriy — boʻsh qoldirib oʻtishingiz ham mumkin.') + '</span>' +
       '</div>';
     }
     if (wk.tushum) {
-      const hasProj = !!(j.grantLoyihaNom || j.grantFan || j.grantSoni || j.chegirmaSoni || j.grantLoyihaXarajat);
+      const hasProj = state.role === 'boss'
+        ? !!(j.grantLoyihaNom || j.grantFan || j.grantSoni || j.chegirmaSoni || j.grantLoyihaXarajat)
+        : !!(j.grantLoyihaNom || j.grantFan || j.grantSoni || j.grantLoyihaXarajat);
       body += '<div id="live-tushum" class="live-banner"></div>' +
-        projectGrantBlockHtml(j, hasProj, 'Loyihalar (IELTS granti / Olimpiada) va Chegirmali oʻquvchilar');
+        projectGrantBlockHtml(j, hasProj, state.role === 'boss' ? 'Loyihalar (IELTS granti / Olimpiada) va Chegirmali oʻquvchilar' : 'Loyihalar (IELTS granti / Olimpiada)');
     }
   } else if (wk.tur === 'guruh') {
     const items = allModdalar.filter(function (m) { return m.ekran === wk.ekran; });
@@ -2180,22 +2187,6 @@ function bindEvents() {
         if (state.step > 0) { state.step--; render(); }
         else { state.view = 'forma'; render(); }
       } else if (act === 'wiz-next') {
-        const err = document.getElementById('wiz-err');
-        if (wk.required && !son(j[wk.id])) {
-          err.textContent = wk.yorliq + ' maydonini kiriting.';
-          err.classList.remove('hidden');
-          return;
-        }
-        if (wk.tur === 'tanlov' && !j[wk.id]) {
-          err.textContent = 'Variantlardan birini tanlang.';
-          err.classList.remove('hidden');
-          return;
-        }
-        if (wk.conditionalNoteId && j[wk.id] === 'ha' && !String(j[wk.conditionalNoteId] || '').trim()) {
-          err.textContent = 'Katta xarajat izohini yozing.';
-          err.classList.remove('hidden');
-          return;
-        }
         if (state.step < steps.length - 1) { state.step++; render(); }
         else {
           await ensureMetaCodes();
@@ -2203,6 +2194,32 @@ function bindEvents() {
           state.tgStatus = null;
           render();
         }
+      } else if (act === 'pull-dangara') {
+        if (state.role !== 'boss') return;
+        const roleSec = state.sessionRoleSecret || prompt('Cloudflare BOSS_PASSWORD parolini kiriting:');
+        if (!roleSec) return;
+        toast('Dangʻara maʼlumotlari tekshirilmoqda…');
+        const r = await RegistonTelegram.fetchDangaraSnapshot(effectiveSecrets(), roleSec);
+        if (!r.ok) {
+          if (r.sabab && r.sabab.indexOf('noto') !== -1) state.sessionRoleSecret = '';
+          toast('Xato: ' + (r.sabab || 'Server javob bermadi'));
+          return;
+        }
+        state.sessionRoleSecret = roleSec;
+        const snap = r.data && r.data.snapshot;
+        if (!snap) {
+          toast('Dangʻara EduTizim bazasi hali sinxronlanmagan — Antigravity’da EduTizimni qayta ulab sinxronlang yoki qoʻlda kiriting.');
+          return;
+        }
+        if (snap.oquvchilar > 0) curJavob().oquvchilar = snap.oquvchilar;
+        if (snap.tolov > 0) curJavob().tolov = snap.tolov;
+        if (snap.chegirmaSoni > 0) curJavob().chegirmaSoni = snap.chegirmaSoni;
+        if (snap.chegirmaFoiz > 0) curJavob().chegirmaFoiz = snap.chegirmaFoiz;
+        if (!curLid().filial) curLid().filial = "Dang'ara filiali";
+        if (!curLid().korxona) curLid().korxona = 'Registon';
+        saveState();
+        render();
+        toast('Dangʻara faktlari yuklandi: ' + (snap.oquvchilar || 0) + ' oʻquvchi' + (snap.chegirmaSoni ? ', ' + snap.chegirmaSoni + ' chegirmali' : '') + '!');
       } else if (act === 'zero-group' && wk && wk.tur === 'guruh') {
         getActiveModdalar(state.customItems).filter(function (m) { return m.ekran === wk.ekran; }).forEach(function (m) { j[m.id] = 0; });
         saveState();
@@ -2586,14 +2603,14 @@ function bindEvents() {
         if (totalStudents > 0) {
           curJavob().oquvchilar = totalStudents;
           if (priceCnt > 0) curJavob().tolov = Math.round(priceSum / priceCnt);
-          if (discCount > 0) {
+          if (state.role === 'boss' && discCount > 0) {
             curJavob().chegirmaSoni = discCount;
             const avgBase = curJavob().tolov || (priceCnt > 0 ? priceSum / priceCnt : 0);
             if (avgBase > 0) curJavob().chegirmaFoiz = Math.min(100, Math.round((discSum / discCount) / avgBase * 100));
           }
           saveState();
           render();
-          toast('EduTizimdan yuklandi: ' + totalStudents + ' oʻquvchi' + (discCount ? ', ' + discCount + ' ta chegirmali' : '') + '!');
+          toast('Yuklandi: ' + totalStudents + ' oʻquvchi' + (state.role === 'boss' && discCount ? ', ' + discCount + ' ta chegirmali' : '') + '!');
         } else {
           toast('Faylda oʻquvchi qatorlari topilmadi.');
         }

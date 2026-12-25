@@ -102,8 +102,8 @@ const MODDALAR = [
 // Deklarativ savol qadamlari (kelajakda istalgan savol qo'shilganda tartib buzilmaydi)
 const DEFAULT_WIZARD_STEPS = [
   { key: 'oy', tur: 'oy', sarlavha: 'Byudjet qaysi oy uchun?', izoh: 'Byudjet har doim keyingi oy uchun tuziladi.' },
-  { key: 'oquvchilar', tur: 'son', id: 'oquvchilar', sarlavha: 'Rejadagi faol oʻquvchilar soni', yorliq: 'Faol oʻquvchilar', birlik: 'nafar', required: true, izoh: 'Joriy oy oxiridagi faol oʻquvchilar + kutilayotgan yangilar.' },
-  { key: 'tolov', tur: 'son', id: 'tolov', sarlavha: 'Bir oʻquvchining oʻrtacha oylik toʻlovi', yorliq: 'Oʻrtacha oylik toʻlov', birlik: 'soʻm', required: true, tushum: true },
+  { key: 'oquvchilar', tur: 'son', id: 'oquvchilar', sarlavha: 'Rejadagi faol oʻquvchilar soni', yorliq: 'Faol oʻquvchilar', birlik: 'nafar', izoh: 'Joriy oy oxiridagi faol oʻquvchilar + kutilayotgan yangilar (ixtiyoriy — boʻsh qoldirib oʻtishingiz mumkin).' },
+  { key: 'tolov', tur: 'son', id: 'tolov', sarlavha: 'Bir oʻquvchining oʻrtacha oylik toʻlovi', yorliq: 'Oʻrtacha oylik toʻlov', birlik: 'soʻm', tushum: true, izoh: 'Ixtiyoriy — boʻsh qoldirib keyingi qadamga oʻtishingiz mumkin.' },
   { key: 'g_ishhaqi', tur: 'guruh', ekran: 4, sarlavha: 'Ish haqi', izoh: 'Avans va oylik qoʻshilib shu oyning ish haqi fondini beradi.' },
   { key: 'soliq', tur: 'son', id: 'soliq', sarlavha: 'Ijtimoiy soliq', yorliq: 'Ijtimoiy soliq summasi', birlik: 'soʻm', izoh: 'Rasmiy ishlaydigan xodimlar soniga qarab toʻlanadigan summa.' },
   { key: 'g_bonus', tur: 'guruh', ekran: 6, sarlavha: 'Bonuslar' },

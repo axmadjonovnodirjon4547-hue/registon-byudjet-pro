@@ -297,10 +297,29 @@ const RegistonTelegram = (function () {
     return await postRequest(proxyUrl.replace(/\/$/, '') + '/check-tg-link', JSON.stringify({ phone: '+998' + (phone || ''), tgChatId: tgChatId || '' }), headers);
   }
 
+  async function fetchDangaraSnapshot(secrets, roleSecret) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, sabab: 'Server API ulanmagan.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/get-dangara-snapshot', '{}', headers);
+  }
+
+  async function saveDangaraSnapshot(secrets, roleSecret, snapshot) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, sabab: 'Server API ulanmagan.' };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/save-dangara-snapshot', JSON.stringify(snapshot || {}), headers);
+  }
+
   return {
     buildMessageHtml, testConnection, sendReport, detectChats,
     fetchSubmissions, fetchGlobalConfig, saveGlobalConfig, setupWebhook,
     verifyRoleAuth, reviewSubmission, fetchLeaderboard,
-    sendComment, fetchComments, fetchMyComments, replyComment, checkTgLink
+    sendComment, fetchComments, fetchMyComments, replyComment, checkTgLink,
+    fetchDangaraSnapshot, saveDangaraSnapshot
   };
 })();

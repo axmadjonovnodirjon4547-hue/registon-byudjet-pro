@@ -274,4 +274,37 @@ const dChk = await rChkLink.json();
 assert.equal(dChk.ok, true);
 assert.equal(dChk.linked, true);
 
-console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (34 assertions)!');;
+// 10. Faqat Boss uchun Dang'ara EduTizim faktlari (Admin/Xodimga 403!)
+const rDngNoAuth = await worker.fetch(new Request('https://w.dev/save-dangara-snapshot', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'ADMIN_PASS_55' },
+  body: JSON.stringify({ oquvchilar: 520, tolov: 520000, chegirmaSoni: 35, chegirmaFoiz: 20 })
+}), envWithAdmin);
+assert.equal(rDngNoAuth.status, 403, 'Admin Dangara faktini yoza olmasligi kerak');
+
+const rDngSave = await worker.fetch(new Request('https://w.dev/save-dangara-snapshot', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'BOSS_PASS_99' },
+  body: JSON.stringify({ oquvchilar: 520, tolov: 520000, chegirmaSoni: 35, chegirmaFoiz: 20, chegirmaSumma: 3640000 })
+}), envWithAdmin);
+assert.equal(rDngSave.status, 200);
+const dDngSave = await rDngSave.json();
+assert.equal(dDngSave.ok, true);
+assert.equal(dDngSave.snapshot.branchName, "Dang'ara filiali");
+
+const rDngGetAdmin = await worker.fetch(new Request('https://w.dev/get-dangara-snapshot', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'ADMIN_PASS_55' }
+}), envWithAdmin);
+assert.equal(rDngGetAdmin.status, 403, 'Admin Dangara snapshotni oʻqiy olmasligi kerak');
+
+const rDngGetBoss = await worker.fetch(new Request('https://w.dev/get-dangara-snapshot', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77', 'X-Role-Secret': 'BOSS_PASS_99' }
+}), envWithAdmin);
+assert.equal(rDngGetBoss.status, 200);
+const dDngGetBoss = await rDngGetBoss.json();
+assert.equal(dDngGetBoss.snapshot.oquvchilar, 520);
+assert.equal(dDngGetBoss.snapshot.chegirmaSoni, 35);
+
+console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (41 assertions)!');
