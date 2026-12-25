@@ -1232,8 +1232,8 @@ function botCardHtml() {
       '</div>' +
       '<div id="bot-test-res" class="live-banner hidden" style="margin-bottom:12px;"></div>' +
       (autoPagesApiUrl() && !s.proxyUrl
-        ? '<div class="live-banner ok" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v21</b> · Worker API ulangan: <code>' + escapeHtml(autoPagesApiUrl()) + '</code></div>'
-        : '<div class="live-banner" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v21</b></div>') +
+        ? '<div class="live-banner ok" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v22</b> · Worker API ulangan: <code>' + escapeHtml(autoPagesApiUrl()) + '</code></div>'
+        : '<div class="live-banner" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v22</b></div>') +
       '<details style="border-top:1px solid var(--border);padding-top:12px;">' +
         '<summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-2);">Qoʻshimcha: Cloudflare Worker & Gemini AI kaliti (ixtiyoriy)</summary>' +
         '<div style="margin-top:12px;">' +
