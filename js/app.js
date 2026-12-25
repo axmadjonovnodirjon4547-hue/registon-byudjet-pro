@@ -470,7 +470,7 @@ function render() {
           profiles: 'Profil',
           auth: 'Kirish',
           bot: 'Bot'
-        })[it.id] || (it.id === 'inbox' ? it.label.replace('Kelganlar', 'Kelgan') : it.label);
+        })[it.id] || (it.id === 'inbox' ? (state.submissions.length ? 'Kelgan(' + state.submissions.length + ')' : 'Kelgan') : it.label);
         return '<button type="button" class="dock-btn' + (activeNav === it.id ? ' active' : '') + '" data-nav="' + it.id + '" title="' + escapeHtml(it.label) + '">' +
           it.icon + '<span>' + escapeHtml(shortLbl) + '</span></button>';
       }).join('') +
