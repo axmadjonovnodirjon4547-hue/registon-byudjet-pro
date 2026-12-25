@@ -508,16 +508,15 @@ function viewAuth() {
           adminSecField +
           '<div style="margin:6px 0 14px;padding:14px;border-radius:14px;border:1.5px solid rgba(37,99,235,0.22);background:#F8FAFC;">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-              '<strong style="font-size:13px;">1-qadam: Telegram botga /start bosing (majburiy tavsiya)</strong>' +
+              '<strong style="font-size:13px;">1-qadam: Telegram botga /start bosing</strong>' +
               '<span class="pill-status ' + (state.tgLinked === true ? 'pill-yashil' : 'pill-sariq') + '">' + (state.tgLinked === true ? '✅ Bot ulangan' : '⏳ Kutilmoqda') + '</span>' +
             '</div>' +
-            '<p class="muted" style="margin:0 0 10px;font-size:12px;">Avval botga kirib Start bosing — shunda 6 xonali kod toʻgʻri oʻzingizning Telegramingizga keladi.</p>' +
+            '<p class="muted" style="margin:0 0 10px;font-size:12px;">Botga kirib Start bosing — telefon raqamingiz avtomatik ulanadi va 6 xonali kod Telegramingizga keladi.</p>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
               '<a id="btn-tg-start" href="' + escapeHtml('https://t.me/' + (state.botUsername || 'antimoliyabot') + (d.phone && d.phone.length === 9 ? ('?start=reg_998' + d.phone) : '')) + '" target="_blank" rel="noopener noreferrer" class="btn btn-tg" style="text-decoration:none;flex:1;min-width:210px;">' + ICONS.send + ' @antimoliyabot ga /start bosish</a>' +
               '<button type="button" class="btn btn-soft" data-action="check-tg-link">Tekshirish</button>' +
             '</div>' +
           '</div>' +
-          '<div class="field"><label for="a-tgid">Yoki Telegram @username / Chat ID (ixtiyoriy)</label><p class="field-hint">Agar yuqoridagi tugma bilan /start bosgan boʻlsangiz boʻsh qoldirishingiz ham mumkin — raqamingiz avtomatik ulanadi.</p><div class="input-box"><input id="a-tgid" type="text" value="' + escapeHtml(d.tgChatId) + '" placeholder="Masalan: @ali_uz yoki 123456789"></div></div>' +
           (state.otpSent
             ? '<div class="live-banner ok" style="margin-bottom:14px;">' + escapeHtml(state.otpStatus) + '</div>' +
               '<div class="field"><label for="a-otp">6 xonali tasdiqlash kodi</label><div class="input-box"><input id="a-otp" type="text" inputmode="numeric" maxlength="6" value="' + escapeHtml(d.otpCode) + '" placeholder="123456"></div></div>'
@@ -1678,8 +1677,6 @@ function bindEvents() {
   });
   const apass = document.getElementById('a-pass') || document.getElementById('l-pass');
   if (apass) apass.addEventListener('input', function () { state.authDraft.password = apass.value; });
-  const atg = document.getElementById('a-tgid');
-  if (atg) atg.addEventListener('input', function () { state.authDraft.tgChatId = atg.value.trim(); });
   const aotp = document.getElementById('a-otp');
   if (aotp) aotp.addEventListener('input', function () { state.authDraft.otpCode = aotp.value.trim(); });
   const asec = document.getElementById('a-role-sec');
