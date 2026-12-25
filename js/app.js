@@ -1004,7 +1004,8 @@ function updateLiveIndicators() {
   if (lch) {
     const c = hisobla(j, state.meyorlar, state.customItems);
     if (c.chegirmaSumma > 0 || c.chegirmaSoni > 0) {
-      lch.textContent = 'Chegirmada: ' + c.chegirmaSoni + ' nafar' + (c.chegirmaFoiz ? ' (~' + c.chegirmaFoiz + '%)' : '') + ' · 1 oylik ayriladigan pul: -' + formatSom(c.chegirmaSumma);
+      const note = j.chegirmaIzoh ? (' (' + j.chegirmaIzoh + ')') : '';
+      lch.textContent = 'Chegirma va bonus: ' + c.chegirmaSoni + ' nafar' + (c.chegirmaFoiz ? ' (~' + c.chegirmaFoiz + '%)' : '') + ' · 1 oylik ayriladigan pul: -' + formatSom(c.chegirmaSumma) + note;
       lch.className = 'live-banner warn';
     } else {
       lch.textContent = 'Chegirma yoʻq boʻlsa 0 qoldiring yoki «Chegirmalar» tugmasini bosing.';
@@ -1278,8 +1279,8 @@ function botCardHtml() {
       '</div>' +
       '<div id="bot-test-res" class="live-banner hidden" style="margin-bottom:12px;"></div>' +
       (autoPagesApiUrl() && !s.proxyUrl
-        ? '<div class="live-banner ok" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v24</b> · Worker API ulangan: <code>' + escapeHtml(autoPagesApiUrl()) + '</code></div>'
-        : '<div class="live-banner" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v24</b></div>') +
+        ? '<div class="live-banner ok" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v25</b> · Worker API ulangan: <code>' + escapeHtml(autoPagesApiUrl()) + '</code></div>'
+        : '<div class="live-banner" style="margin-bottom:12px;font-size:12px;">Versiya: <b>v25</b></div>') +
       '<details style="border-top:1px solid var(--border);padding-top:12px;">' +
         '<summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-2);">Qoʻshimcha: Cloudflare Worker & Gemini AI kaliti (ixtiyoriy)</summary>' +
         '<div style="margin-top:12px;">' +
@@ -2029,7 +2030,7 @@ function bindEvents() {
       const r = raqamlar(old).replace(/^0+(?=\d)/, '').slice(0, isCount ? 6 : 12);
       const formatted = r === '' ? '' : formatSon(Number(r));
       curJavob()[id] = r === '' ? 0 : Number(r);
-      if (id === 'chegirmaSoni') curJavob().chegirmaSumma = 0;
+      if (id === 'chegirmaSoni') { curJavob().chegirmaSumma = 0; curJavob().chegirmaIzoh = ''; }
       inp.value = formatted;
       if (document.activeElement === inp) {
         let i = 0, cnt = 0;
@@ -2048,7 +2049,7 @@ function bindEvents() {
       if (!Number.isFinite(val) || val < 0) val = 0;
       if (val > 100) val = 100;
       curJavob()[id] = val;
-      if (id === 'chegirmaFoiz') curJavob().chegirmaSumma = 0;
+      if (id === 'chegirmaFoiz') { curJavob().chegirmaSumma = 0; curJavob().chegirmaIzoh = ''; }
       saveState();
       updateLiveIndicators();
     });
@@ -2281,12 +2282,17 @@ function bindEvents() {
         if (snap.chegirmaSoni > 0) curJavob().chegirmaSoni = snap.chegirmaSoni;
         if (snap.chegirmaFoiz > 0) curJavob().chegirmaFoiz = snap.chegirmaFoiz;
         if (snap.chegirmaSumma > 0) curJavob().chegirmaSumma = snap.chegirmaSumma;
+        if (snap.bonusSumma > 0 || snap.priceDiffSumma > 0) {
+          curJavob().chegirmaIzoh = 'Bonus ' + (snap.bonusSoni || 0) + ' ta: ' + formatMlnSom(snap.bonusSumma || 0) + ' + Chegirma ' + (snap.priceDiffSoni || 0) + ' ta: ' + formatMlnSom(snap.priceDiffSumma || 0);
+        } else {
+          curJavob().chegirmaIzoh = '';
+        }
         if (!curLid().filial) curLid().filial = "Dang'ara filiali";
         if (!curLid().korxona) curLid().korxona = 'Registon';
         saveState();
         render();
         const calcNow = hisobla(curJavob(), state.meyorlar, state.customItems);
-        toast('Chegirmalar yuklandi: ' + (snap.chegirmaSoni || 0) + ' nafar · 1 oylik chegirma: -' + formatSon(calcNow.chegirmaSumma) + ' soʻm!');
+        toast('Yuklandi: ' + (snap.oquvchilar || 0) + ' aktiv · Chegirma+bonus (' + (snap.chegirmaSoni || 0) + ' nafar): -' + formatSon(calcNow.chegirmaSumma) + ' soʻm!');
       } else if (act === 'copy-prev-grants') {
         const prev = findPrevGrantRec();
         if (!prev) { toast('Oʻtgan oylarda grant/chegirma yozuvi topilmadi.'); return; }

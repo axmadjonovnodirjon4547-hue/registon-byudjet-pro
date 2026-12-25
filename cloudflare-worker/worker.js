@@ -49,7 +49,7 @@ export default {
       }
       const r = await fetch(`${botBase}/getMe`);
       const d = await r.json();
-      return Response.json({ ok: !!d.ok, botName: d.ok ? ('@' + d.result.username) : '', hasKv: !!env.BYUDJET_KV, hasAi: !!env.GEMINI_API_KEY, version: 'v24' }, { headers: cors });
+      return Response.json({ ok: !!d.ok, botName: d.ok ? ('@' + d.result.username) : '', hasKv: !!env.BYUDJET_KV, hasAi: !!env.GEMINI_API_KEY, version: 'v25' }, { headers: cors });
     }
 
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: cors });
@@ -745,6 +745,10 @@ export default {
         chegirmaSoni: cleanNum(body.chegirmaSoni, 50000),
         chegirmaFoiz: Math.min(100, cleanNum(body.chegirmaFoiz, 100)),
         chegirmaSumma: cleanNum(body.chegirmaSumma, 10000000000),
+        bonusSoni: cleanNum(body.bonusSoni, 50000),
+        bonusSumma: cleanNum(body.bonusSumma, 10000000000),
+        priceDiffSoni: cleanNum(body.priceDiffSoni, 50000),
+        priceDiffSumma: cleanNum(body.priceDiffSumma, 10000000000),
         source: String(body.source || 'EduTizim MCP').slice(0, 80),
         updatedAt: String(body.updatedAt || new Date().toISOString()).slice(0, 40)
       };
