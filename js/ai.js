@@ -169,7 +169,7 @@ const RegistonAI = (function () {
     // 2. To'g'ridan-to'g'ri Gemini API (agar Admin/Boss Gemini kalit kiritgan bo'lsa)
     if (geminiKey) {
       try {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(geminiKey), {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(geminiKey), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })

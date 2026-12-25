@@ -49,7 +49,7 @@ export default {
       }
       const r = await fetch(`${botBase}/getMe`);
       const d = await r.json();
-      return Response.json({ ok: !!d.ok, botName: d.ok ? ('@' + d.result.username) : '', hasKv: !!env.BYUDJET_KV, hasAi: !!env.GEMINI_API_KEY, version: 'v20' }, { headers: cors });
+      return Response.json({ ok: !!d.ok, botName: d.ok ? ('@' + d.result.username) : '', hasKv: !!env.BYUDJET_KV, hasAi: !!env.GEMINI_API_KEY, version: 'v21' }, { headers: cors });
     }
 
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: cors });
@@ -312,7 +312,7 @@ export default {
       const body = await request.json().catch(() => ({}));
       const prompt = String(body.prompt || '').slice(0, 4000);
       if (!env.GEMINI_API_KEY) return Response.json({ ok: false, sabab: 'Worker da GEMINI_API_KEY sozlanmagan' }, { status: 400, headers: cors });
-      const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`, {
+      const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
