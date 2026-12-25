@@ -635,7 +635,9 @@ function viewProfiles() {
       '<p class="muted" style="margin:0 0 18px;">Xodim havolasi (?role=user) orqali kirgansiz. Admin va Boss boʻlimlari yopiq.</p>' +
       personalCard +
       '<div class="card-3d" style="display:flex;gap:10px;flex-wrap:wrap;">' +
-        '<button type="button" class="btn btn-primary" data-nav="forma">Byudjet tuzishga qaytish</button>' +
+        (RegistonAuth.getSession() && RegistonAuth.getSession().role === 'user'
+          ? '<button type="button" class="btn btn-primary" data-nav="forma">Byudjet tuzishga qaytish</button>'
+          : '<button type="button" class="btn btn-primary" data-nav="auth">Kirish / Roʻyxatdan oʻtishga qaytish</button>') +
       '</div>';
   }
   if (state.lockedUrlAdmin) {
@@ -1230,10 +1232,13 @@ function botCardHtml() {
         (effectiveSecrets().proxyUrl ? '<button type="button" class="btn btn-soft" data-action="setup-webhook">Webhook ulash</button>' : '') +
       '</div>' +
       '<div id="bot-test-res" class="live-banner hidden" style="margin-bottom:12px;"></div>' +
+      (autoPagesApiUrl() && !s.proxyUrl
+        ? '<div class="live-banner ok" style="margin-bottom:12px;font-size:12px;">Worker API avtomatik ulangan: <code>' + escapeHtml(autoPagesApiUrl()) + '</code> (qoʻlda kiritish shart emas)</div>'
+        : '') +
       '<details style="border-top:1px solid var(--border);padding-top:12px;">' +
         '<summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-2);">Qoʻshimcha: Cloudflare Worker & Gemini AI kaliti (ixtiyoriy)</summary>' +
         '<div style="margin-top:12px;">' +
-          '<div class="field"><label for="s-proxy">Worker URL (boʻsh qoldirsangiz yuqoridagi Bot Token ishlaydi)</label><div class="input-box"><input id="s-proxy" type="url" placeholder="Boʻsh qoldiring yoki https://..." value="' + escapeHtml(s.proxyUrl || '') + '"></div></div>' +
+          '<div class="field"><label for="s-proxy">Worker URL (Cloudflare Pages da boʻsh qoldiring — avtomatik ishlaydi)</label><div class="input-box"><input id="s-proxy" type="url" placeholder="Boʻsh qoldiring yoki https://..." value="' + escapeHtml(s.proxyUrl || '') + '"></div></div>' +
           '<div class="field"><label for="s-access-key">Worker ruxsat kodi (faqat Worker ulanganda)</label><div class="input-box"><input id="s-access-key" type="password" placeholder="Worker ulanganda yoziladi" value="' + escapeHtml(s.accessKey || '') + '"></div></div>' +
           '<div class="field" style="margin-bottom:0;"><label for="s-gemini">Gemini AI API kaliti (jonli AI maslahatchi uchun, ixtiyoriy)</label><div class="input-box"><input id="s-gemini" type="password" placeholder="AIza... (boʻsh boʻlsa bepul lokal AI ishlaydi)" value="' + escapeHtml(s.geminiKey || '') + '"></div></div>' +
         '</div>' +
@@ -2517,7 +2522,8 @@ function bindEvents() {
         });
         toast(r.ok ? 'Hamma telefonlarga saqlandi!' : ('Xato: ' + r.sabab));
       } else if (act === 'setup-webhook') {
-        const roleSec = prompt('Cloudflare BOSS_PASSWORD parolini kiriting:');
+        if (typeof syncSecretsFromDom === 'function') syncSecretsFromDom();
+        const roleSec = (prompt('Cloudflare BOSS_PASSWORD parolini kiriting:') || '').trim();
         if (!roleSec) return;
         const out = document.getElementById('bot-test-res');
         out.className = 'live-banner';

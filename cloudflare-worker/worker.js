@@ -433,7 +433,8 @@ export default {
       if (!env.BOSS_PASSWORD) {
         return Response.json({ ok: false, sabab: 'Serverda BOSS_PASSWORD oʻrnatilmagan.' }, { status: 403, headers: cors });
       }
-      const roleSecret = request.headers.get('X-Role-Secret') || '';
+      const body = await request.json().catch(() => ({}));
+      const roleSecret = request.headers.get('X-Role-Secret') || String(body.roleSecret || '');
       if (roleSecret !== env.BOSS_PASSWORD) {
         return Response.json({ ok: false, sabab: 'Faqat Boss paroli bilan ulanadi.' }, { status: 403, headers: cors });
       }

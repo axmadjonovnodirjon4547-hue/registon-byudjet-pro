@@ -112,7 +112,11 @@ const RegistonAuth = (function () {
         const d = await r.json().catch(function () { return {}; });
         if (r.ok && d.ok) return { ok: true, via: d.via || 'Telegram/SMS (Worker)', message: '6 xonali kod yuborildi (' + (d.via || 'Telegram') + ')!' };
         if (d && d.sabab && !(secrets && secrets.botToken)) return { ok: false, sabab: d.sabab };
-      } catch (_) {}
+      } catch (err) {
+        if (!(secrets && secrets.botToken)) {
+          return { ok: false, sabab: 'Serverga ulanib boʻlmadi: ' + ((err && err.message) || 'tarmoq xatosi') };
+        }
+      }
     }
 
     // 2. Agar Bot Token ulangan bo'lsa: foydalanuvchi o'z Telegram Chat ID si yoki Admin/Boss Chat ID ga yuboradi

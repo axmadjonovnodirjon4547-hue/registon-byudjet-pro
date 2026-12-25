@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registon-byudjet-pro-v18';
+const CACHE_NAME = 'registon-byudjet-pro-v19';
 const ASSETS = [
   './',
   './index.html',

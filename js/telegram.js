@@ -68,7 +68,8 @@ const RegistonTelegram = (function () {
       return { ok: false, sabab: (data && data.sabab) || (data && data.description) || ('HTTP ' + res.status) };
     } catch (err) {
       if (err && err.name === 'AbortError') return { ok: false, sabab: 'Server 15 soniyada javob bermadi.' };
-      return { ok: false, sabab: 'Internet yoki tarmoq serverga ulanishni toʻsyapti.' };
+      const detail = err && err.message ? (' (' + String(err.message).slice(0, 80) + ')') : '';
+      return { ok: false, sabab: 'Internet yoki tarmoq serverga ulanishni toʻsyapti.' + detail };
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -220,13 +221,24 @@ const RegistonTelegram = (function () {
     return await postRequest(proxyUrl.replace(/\/$/, '') + '/save-config', JSON.stringify(configObj || {}), headers);
   }
 
+  function setAsciiHeader(headers, name, val) {
+    const s = String(val || '').trim();
+    if (!s) return;
+    if (/^[\x20-\x7E\xA0-\xFF]+$/.test(s)) headers[name] = s;
+  }
+
   async function setupWebhook(secrets, roleSecret) {
     const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
     if (!proxyUrl) return { ok: false, sabab: 'Server API ulanmagan.' };
+    const cleanRole = String(roleSecret || '').trim();
     const headers = { 'Content-Type': 'application/json' };
-    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
-    if (roleSecret) headers['X-Role-Secret'] = roleSecret;
-    return await postRequest(proxyUrl.replace(/\/$/, '') + '/setup-webhook', '{}', headers);
+    setAsciiHeader(headers, 'X-Registon-Key', secrets.accessKey);
+    setAsciiHeader(headers, 'X-Role-Secret', cleanRole);
+    return await postRequest(
+      proxyUrl.replace(/\/$/, '') + '/setup-webhook',
+      JSON.stringify({ roleSecret: cleanRole }),
+      headers
+    );
   }
 
   async function verifyRoleAuth(secrets, role, roleSecret) {
