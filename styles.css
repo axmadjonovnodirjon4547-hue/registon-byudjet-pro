@@ -77,10 +77,10 @@ html, body {
 }
 
 body {
+  background-color: #F6F7FA;
   background-image:
-    radial-gradient(980px 560px at 94% -4%, rgba(232, 78, 16, 0.16), transparent 60%),
-    radial-gradient(840px 520px at 4% 12%, rgba(37, 99, 235, 0.15), transparent 58%),
-    radial-gradient(820px 500px at 88% 96%, rgba(21, 128, 61, 0.14), transparent 58%);
+    radial-gradient(900px 480px at 95% -5%, rgba(232, 78, 16, 0.06), transparent 62%),
+    radial-gradient(760px 460px at 4% 96%, rgba(37, 99, 235, 0.04), transparent 62%);
   background-attachment: fixed;
 }
 
@@ -562,53 +562,29 @@ body {
 .card-3d {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(160deg, #FFFFFF 0%, #F4F8FF 56%, #FFF7F1 100%);
+  background: #FFFFFF;
   border-radius: var(--radius);
   padding: 20px;
-  border: 1.5px solid rgba(37, 99, 235, 0.14);
-  box-shadow: 0 14px 30px rgba(29, 29, 27, 0.09), 0 4px 0 rgba(232, 78, 16, 0.10), 0 1px 0 rgba(255, 255, 255, 0.96) inset;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-3d);
   transform-style: preserve-3d;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
 }
 
-.card-3d::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0; height: 3px;
-  background: linear-gradient(90deg, var(--orange) 0%, var(--blue) 52%, var(--green) 100%);
-  opacity: 0.72;
-}
-
 .card-3d:hover {
   transform: translateY(-3px);
-  box-shadow: 0 20px 40px rgba(37, 99, 235, 0.12), 0 5px 0 rgba(232, 78, 16, 0.16), 0 1px 0 #FFFFFF inset;
+  box-shadow: 0 18px 36px rgba(29, 29, 27, 0.10), 0 4px 12px rgba(29, 29, 27, 0.04);
 }
 
-.grid-kpi > .card-3d:nth-child(4n+1) {
-  background: linear-gradient(155deg, #FFF7ED 0%, #FFFFFF 100%);
-  border-color: rgba(232, 78, 16, 0.24);
-}
-.grid-kpi > .card-3d:nth-child(4n+2) {
-  background: linear-gradient(155deg, #EFF6FF 0%, #FFFFFF 100%);
-  border-color: rgba(37, 99, 235, 0.24);
-}
 .grid-kpi > .card-3d:nth-child(4n+2) .kpi-icon {
-  background: #DBEAFE;
+  background: #EFF6FF;
   color: var(--blue);
-  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.16), inset 0 1px 0 #FFFFFF;
-}
-.grid-kpi > .card-3d:nth-child(4n+3) {
-  background: linear-gradient(155deg, #F0FDF4 0%, #FFFFFF 100%);
-  border-color: rgba(21, 128, 61, 0.24);
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.12), inset 0 1px 0 #FFFFFF;
 }
 .grid-kpi > .card-3d:nth-child(4n+3) .kpi-icon {
   background: #DCFCE7;
   color: var(--green);
-  box-shadow: 0 6px 14px rgba(21, 128, 61, 0.16), inset 0 1px 0 #FFFFFF;
-}
-.grid-kpi > .card-3d:nth-child(4n+4) {
-  background: linear-gradient(155deg, #FFFFFF 0%, #EFF6FF 52%, #F0FDF4 100%);
-  border-color: rgba(37, 99, 235, 0.20);
+  box-shadow: 0 6px 14px rgba(21, 128, 61, 0.12), inset 0 1px 0 #FFFFFF;
 }
 
 .kpi-lbl {
@@ -1080,12 +1056,12 @@ body {
 .page-3d-banner {
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
-  padding: 22px 24px;
+  border-radius: 22px;
+  padding: 20px 24px;
   margin-bottom: 20px;
-  background: linear-gradient(135deg, #FFFFFF 0%, #DBEAFE 44%, #DCFCE7 74%, #FFEDD5 100%);
-  border: 1.5px solid rgba(37, 99, 235, 0.20);
-  box-shadow: 0 16px 34px rgba(37, 99, 235, 0.10), 0 4px 0 rgba(232, 78, 16, 0.12), 0 1px 0 rgba(255, 255, 255, 0.96) inset;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-3d);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -1098,8 +1074,8 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  height: 5px;
-  background: linear-gradient(90deg, var(--orange) 0%, var(--blue) 52%, var(--green) 100%);
+  height: 4px;
+  background: var(--orange);
 }
 .page-3d-banner h1 { color: var(--ink); }
 

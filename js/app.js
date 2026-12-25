@@ -671,12 +671,12 @@ function viewHome() {
         '<div class="hero-glare"></div>' +
         '<div class="hero-grid">' +
           '<div>' +
-            '<div class="hero-eyebrow">' + ICONS.registonBook + ' <span>Boss kabineti · ' + escapeHtml((l.korxona || 'Registon Oʻquv Markazi') + (l.filial ? ' · ' + l.filial : '')) + ' · ' + escapeHtml(oyNomi(j.oy)) + '</span></div>' +
-            '<h1 class="hero-title">Hamma filiallar va byudjet nazorati bitta joyda</h1>' +
-            '<p class="hero-sub">3 profil (Xodim / Admin / Boss), Login + Parol + Telegram OTP, 5 varaqli Excel (.xlsx) va PDF.</p>' +
+            '<div class="hero-eyebrow">' + ICONS.registonBook + ' <span>' + escapeHtml((l.korxona || 'Registon Oʻquv Markazi') + (l.filial ? ' · ' + l.filial : '')) + ' · ' + escapeHtml(oyNomi(j.oy)) + '</span></div>' +
+            '<h1 class="hero-title">Oylik byudjet paneli</h1>' +
+            '<p class="hero-sub">Daromad, xarajatlar va sof foyda holati.</p>' +
             '<div class="hero-actions">' +
-              '<button type="button" class="btn btn-white" data-action="start-new">' + ICONS.plus + ' Yangi byudjet tuzish</button>' +
-              '<button type="button" class="btn btn-glass" data-action="copy-user-link">' + ICONS.users + ' Oddiy kirish linki</button>' +
+              '<button type="button" class="btn btn-white" data-action="start-new">' + ICONS.plus + ' Yangi byudjet</button>' +
+              '<button type="button" class="btn btn-glass" data-action="copy-user-link">' + ICONS.users + ' Xodim linki</button>' +
             '</div>' +
           '</div>' +
           '<div class="hero-visual">' +
@@ -694,24 +694,17 @@ function viewHome() {
       '</div>' +
     '</section>' +
     '<div class="grid-kpi">' +
-      '<div class="card-3d"><div class="kpi-icon">' + ICONS.users + '</div><div class="kpi-lbl">Roʻyxatdan oʻtganlar</div><div class="kpi-val">' + RegistonAuth.loadUsers().length + ' ta</div><div class="kpi-sub">Foydalanuvchilar</div></div>' +
+      '<div class="card-3d"><div class="kpi-icon">' + ICONS.wallet + '</div><div class="kpi-lbl">Sof foyda</div><div class="kpi-val">' + formatMlnSom(n.foyda) + '</div><div class="kpi-sub">Maqsad: ≥ ' + STATUS_CHEGARA.yashil + '%</div></div>' +
       '<div class="card-3d"><div class="kpi-icon">' + ICONS.chart + '</div><div class="kpi-lbl">Kelgan hisobotlar</div><div class="kpi-val">' + state.submissions.length + ' ta</div><div class="kpi-sub">Xodimlar yuborgan</div></div>' +
-      '<div class="card-3d"><div class="kpi-icon">' + ICONS.wallet + '</div><div class="kpi-lbl">Sof foyda</div><div class="kpi-val">' + formatMlnSom(n.foyda) + '</div><div class="kpi-sub">Maqsad: marja ≥ ' + STATUS_CHEGARA.yashil + '%</div></div>' +
-      '<div class="card-3d"><div class="kpi-icon">' + ICONS.bot + '</div><div class="kpi-lbl">Telegram Bot</div><div class="kpi-val">' + (tgReady ? 'Tayyor' : 'Ulash') + '</div><div class="kpi-sub">' + (tgReady ? 'Xabarlar va OTP faol' : 'Admin/Boss sozlaydi') + '</div></div>' +
+      '<div class="card-3d"><div class="kpi-icon">' + ICONS.users + '</div><div class="kpi-lbl">Foydalanuvchilar</div><div class="kpi-val">' + RegistonAuth.loadUsers().length + ' ta</div><div class="kpi-sub">Roʻyxatdan oʻtgan</div></div>' +
+      '<div class="card-3d"><div class="kpi-icon">' + ICONS.bot + '</div><div class="kpi-lbl">Telegram Bot</div><div class="kpi-val">' + (tgReady ? 'Faol' : 'Ulash') + '</div><div class="kpi-sub">' + (tgReady ? 'Xabarlar ulangan' : 'Sozlamalarda') + '</div></div>' +
     '</div>' +
-    '<div class="two-col">' +
-      '<div class="card-3d">' +
-        '<h2 class="section-title">Tezkor amallar</h2>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:10px;">' +
-          '<button type="button" class="btn btn-primary" data-nav="wizard">Davom ettirish (' + stepsCount + ' qadam)</button>' +
-          '<button type="button" class="btn btn-excel" data-action="download-excel">' + ICONS.excel + ' Excel yuklab olish</button>' +
-          '<button type="button" class="btn btn-soft" data-action="download-pdf">' + ICONS.pdf + ' PDF</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="card-3d">' +
-        '<h2 class="section-title">Oddiy kirish linki (`?role=user`)</h2>' +
-        '<p class="muted" style="margin:0 0 12px;">Xodimlar telefon, ism-familiya, kod va parol bilan kiradi — sizning maʼlumotlaringiz koʻrinmaydi.</p>' +
-        '<button type="button" class="btn btn-soft" data-action="copy-user-link">Linkni nusxalash</button>' +
+    '<div class="card-3d" style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">' +
+      '<div><h2 class="section-title" style="margin:0;">Tezkor amallar</h2></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;">' +
+        '<button type="button" class="btn btn-primary" data-nav="wizard">Davom ettirish (' + stepsCount + ' qadam)</button>' +
+        '<button type="button" class="btn btn-excel" data-action="download-excel">' + ICONS.excel + ' Excel</button>' +
+        '<button type="button" class="btn btn-soft" data-action="download-pdf">' + ICONS.pdf + ' PDF</button>' +
       '</div>' +
     '</div>';
 }
@@ -780,6 +773,50 @@ function moneyFieldHtml(id, label, hint, unit) {
     '</div>';
 }
 
+function projectGrantBlockHtml(j, openByDefault, headingText) {
+  const pctVal = function (val, def) {
+    if (val === undefined || val === null || val === '') return def === undefined ? '' : String(def);
+    return String(val);
+  };
+  const gLn = j.grantLoyihaNom || '';
+  const gf = j.grantFan || '';
+  const gnStr = j.grantNarx ? formatSon(j.grantNarx) : '';
+  const gsStr = j.grantSoni ? formatSon(j.grantSoni) : '';
+  const gFoiz = (j.grantFoiz !== undefined && j.grantFoiz !== '' && j.grantFoiz !== null) ? Number(j.grantFoiz) : 100;
+  const gOy = Number(j.grantMuddatOy) || 3;
+  const guPct = pctVal(j.grantUstozFoiz, 30);
+  const glStr = j.grantLoyihaXarajat ? formatSon(j.grantLoyihaXarajat) : '';
+  const csStr = j.chegirmaSoni ? formatSon(j.chegirmaSoni) : '';
+  const cfPct = pctVal(j.chegirmaFoiz, '');
+  const fanHint = gf ? (gf + ' kursi narxi (1 oy)') : 'Kurs toʻlovi (1 oy)';
+
+  return '<details style="margin-top:16px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--border-strong);background:var(--surface-alt);"' + (openByDefault ? ' open' : '') + '>' +
+    '<summary style="cursor:pointer;font-size:14px;font-weight:800;color:var(--ink);">' + escapeHtml(headingText || 'Loyihalar (IELTS granti / Olimpiada) va Chegirmalar') + '</summary>' +
+    '<p class="muted" style="margin:6px 0 12px;font-size:12px;">Loyiha nomi, grant soni va kurs narxini kiritsangiz — ustozning 30% oyligi avtomatik chiqimlarga qoʻshiladi.</p>' +
+    '<div class="two-col" style="gap:10px;">' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-grantLoyihaNom">Loyiha nomi</label><div class="input-box"><input id="inp-grantLoyihaNom" list="dl-loyiha-nom" type="text" placeholder="IELTS granti, Mudir olimpiadasi, Registon olimpiada" value="' + escapeHtml(gLn) + '"></div><datalist id="dl-loyiha-nom"><option value="IELTS granti"><option value="Mudir olimpiadasi"><option value="Registon olimpiada"><option value="Bilimlar bellashuvi"></datalist></div>' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-grantFan">Fan nomi</label><div class="input-box"><input id="inp-grantFan" list="dl-grant-fan" type="text" placeholder="IELTS, Ingliz tili, Matematika, Ona tili..." value="' + escapeHtml(gf) + '"></div><datalist id="dl-grant-fan"><option value="IELTS"><option value="Ingliz tili"><option value="Matematika"><option value="Ona tili"><option value="Rus tili"><option value="Arab tili"></datalist></div>' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-grantSoni">Grant soni (nafar)</label><div class="input-box has-unit"><input id="inp-grantSoni" data-num="grantSoni" type="text" inputmode="numeric" placeholder="30" value="' + escapeHtml(gsStr) + '"><span class="input-unit">nafar</span></div></div>' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-grantNarx">' + escapeHtml(fanHint) + '</label><div class="input-box has-unit"><input id="inp-grantNarx" data-num="grantNarx" type="text" inputmode="numeric" placeholder="520 000" value="' + escapeHtml(gnStr) + '"><span class="input-unit">soʻm</span></div></div>' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-grantFoiz">Necha foizli grant?</label><div class="input-box"><select id="inp-grantFoiz">' +
+        [100, 70, 50, 30, 20, 10].map(function (p) {
+          return '<option value="' + p + '"' + (gFoiz === p ? ' selected' : '') + '>' + p + '% grant (' + (p === 100 ? 'Bepul' : 'oʻquvchi ' + (100 - p) + '% toʻlaydi') + ')</option>';
+        }).join('') +
+      '</select></div></div>' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-grantMuddatOy">Necha oylik loyiha?</label><div class="input-box"><select id="inp-grantMuddatOy">' +
+        [1, 2, 3, 6, 9, 12].map(function (m) {
+          return '<option value="' + m + '"' + (gOy === m ? ' selected' : '') + '>' + m + ' oy' + (m === 3 ? ' (1 mavsum)' : '') + '</option>';
+        }).join('') +
+      '</select></div></div>' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-grantUstozFoiz">Ustoz oyligi ulushi (%)</label><div class="input-box has-unit"><input id="inp-grantUstozFoiz" data-num-pct="grantUstozFoiz" type="number" min="0" max="100" value="' + escapeHtml(guPct) + '"><span class="input-unit">%</span></div></div>' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-grantLoyihaXarajat">Olimpiada / mukofot qoʻshimcha xarajati</label><div class="input-box has-unit"><input id="inp-grantLoyihaXarajat" data-num="grantLoyihaXarajat" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(glStr) + '"><span class="input-unit">soʻm</span></div></div>' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaSoni">Chegirmali oʻquvchilar (pulli ichidan)</label><div class="input-box has-unit"><input id="inp-chegirmaSoni" data-num="chegirmaSoni" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(csStr) + '"><span class="input-unit">nafar</span></div></div>' +
+      '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaFoiz">Oʻrtacha chegirma foizi (%)</label><div class="input-box has-unit"><input id="inp-chegirmaFoiz" data-num-pct="chegirmaFoiz" type="number" min="0" max="100" placeholder="0" value="' + escapeHtml(cfPct) + '"><span class="input-unit">%</span></div></div>' +
+    '</div>' +
+    '<div id="live-grant" class="live-banner"></div>' +
+  '</details>';
+}
+
 function viewWizard() {
   const j = curJavob();
   const steps = getWizardSteps(state.customQuestions);
@@ -800,49 +837,16 @@ function viewWizard() {
       }).join('') + '</select></div></div>';
   } else if (wk.tur === 'son') {
     body = moneyFieldHtml(wk.id, wk.yorliq, '', wk.birlik);
+    if (wk.id === 'oquvchilar') {
+      body += '<div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+        '<label class="btn btn-excel" style="min-height:42px;font-size:13px;cursor:pointer;">' + ICONS.excel + ' EduTizim Excel (.xlsx/.csv) dan avtomat yuklash<input id="inp-edutizim-file" type="file" accept=".xlsx,.csv" class="hidden"></label>' +
+        '<span class="muted" style="font-size:12px;">Oʻquvchilar va chegirmali oʻquvchilarni xatosiz toʻldiradi.</span>' +
+      '</div>';
+    }
     if (wk.tushum) {
-      const pctVal = function (val, def) {
-        if (val === undefined || val === null || val === '') return def === undefined ? '' : String(def);
-        return String(val);
-      };
-      const gLn = j.grantLoyihaNom || '';
-      const gf = j.grantFan || '';
-      const gnStr = j.grantNarx ? formatSon(j.grantNarx) : '';
-      const gsStr = j.grantSoni ? formatSon(j.grantSoni) : '';
-      const gFoiz = (j.grantFoiz !== undefined && j.grantFoiz !== '' && j.grantFoiz !== null) ? Number(j.grantFoiz) : 100;
-      const gOy = Number(j.grantMuddatOy) || 3;
-      const guPct = pctVal(j.grantUstozFoiz, 30);
-      const glStr = j.grantLoyihaXarajat ? formatSon(j.grantLoyihaXarajat) : '';
-      const csStr = j.chegirmaSoni ? formatSon(j.chegirmaSoni) : '';
-      const cfPct = pctVal(j.chegirmaFoiz, '');
-      const hasProj = !!(gLn || gf || j.grantSoni || j.chegirmaSoni || j.grantLoyihaXarajat);
-
+      const hasProj = !!(j.grantLoyihaNom || j.grantFan || j.grantSoni || j.chegirmaSoni || j.grantLoyihaXarajat);
       body += '<div id="live-tushum" class="live-banner"></div>' +
-        '<details style="margin-top:16px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--border-strong);background:var(--surface-alt);"' + (hasProj ? ' open' : '') + '>' +
-          '<summary style="cursor:pointer;font-size:14px;font-weight:800;color:var(--ink);">Loyihalar (Olimpiada / Grant %) va Chegirmali oʻquvchilar (ixtiyoriy)</summary>' +
-          '<p class="muted" style="margin:6px 0 12px;font-size:12px;">100%, 70%, 50%, 30%, 20% grantlar va muddatini kiriting — ustoz 30% ulushi xarajatga qoʻshiladi, talaba ulushi real tushumda koʻrinadi.</p>' +
-          '<div class="two-col" style="gap:10px;">' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantLoyihaNom">Loyiha nomi</label><div class="input-box"><input id="inp-grantLoyihaNom" list="dl-loyiha-nom" type="text" placeholder="Masalan: Olimpiada, IELTS Grant" value="' + escapeHtml(gLn) + '"></div><datalist id="dl-loyiha-nom"><option value="Olimpiada"><option value="IELTS Grant"><option value="Bilimlar bellashuvi"><option value="Maxsus stipendiya"></datalist></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantFan">Fan nomi</label><div class="input-box"><input id="inp-grantFan" list="dl-grant-fan" type="text" placeholder="IELTS, Matematika, Ona tili..." value="' + escapeHtml(gf) + '"></div><datalist id="dl-grant-fan"><option value="IELTS"><option value="Ingliz tili"><option value="Matematika"><option value="Ona tili"><option value="Rus tili"><option value="Arab tili"></datalist></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantNarx">Kurs toʻlovi (1 oy)</label><div class="input-box has-unit"><input id="inp-grantNarx" data-num="grantNarx" type="text" inputmode="numeric" placeholder="520 000" value="' + escapeHtml(gnStr) + '"><span class="input-unit">soʻm</span></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantSoni">Grant soni (nafar)</label><div class="input-box has-unit"><input id="inp-grantSoni" data-num="grantSoni" type="text" inputmode="numeric" placeholder="30" value="' + escapeHtml(gsStr) + '"><span class="input-unit">nafar</span></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantFoiz">Necha foizli grant?</label><div class="input-box"><select id="inp-grantFoiz">' +
-              [100, 70, 50, 30, 20, 10].map(function (p) {
-                return '<option value="' + p + '"' + (gFoiz === p ? ' selected' : '') + '>' + p + '% grant (' + (p === 100 ? 'Bepul' : 'oʻquvchi ' + (100 - p) + '% toʻlaydi') + ')</option>';
-              }).join('') +
-            '</select></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantMuddatOy">Necha oylik loyiha?</label><div class="input-box"><select id="inp-grantMuddatOy">' +
-              [1, 2, 3, 6, 9, 12].map(function (m) {
-                return '<option value="' + m + '"' + (gOy === m ? ' selected' : '') + '>' + m + ' oy' + (m === 3 ? ' (1 mavsum)' : '') + '</option>';
-              }).join('') +
-            '</select></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantUstozFoiz">Ustoz ulushi (%)</label><div class="input-box has-unit"><input id="inp-grantUstozFoiz" data-num-pct="grantUstozFoiz" type="number" min="0" max="100" value="' + escapeHtml(guPct) + '"><span class="input-unit">%</span></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-grantLoyihaXarajat">Olimpiada / mukofot qoʻshimcha xarajati</label><div class="input-box has-unit"><input id="inp-grantLoyihaXarajat" data-num="grantLoyihaXarajat" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(glStr) + '"><span class="input-unit">soʻm</span></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaSoni">Chegirmali oʻquvchilar (pulli ichidan)</label><div class="input-box has-unit"><input id="inp-chegirmaSoni" data-num="chegirmaSoni" type="text" inputmode="numeric" placeholder="0" value="' + escapeHtml(csStr) + '"><span class="input-unit">nafar</span></div></div>' +
-            '<div class="field" style="margin-bottom:8px;"><label for="inp-chegirmaFoiz">Oʻrtacha chegirma foizi (%)</label><div class="input-box has-unit"><input id="inp-chegirmaFoiz" data-num-pct="chegirmaFoiz" type="number" min="0" max="100" placeholder="0" value="' + escapeHtml(cfPct) + '"><span class="input-unit">%</span></div></div>' +
-          '</div>' +
-          '<div id="live-grant" class="live-banner"></div>' +
-        '</details>';
+        projectGrantBlockHtml(j, hasProj, 'Loyihalar (IELTS granti / Olimpiada) va Chegirmali oʻquvchilar');
     }
   } else if (wk.tur === 'guruh') {
     const items = allModdalar.filter(function (m) { return m.ekran === wk.ekran; });
@@ -852,6 +856,7 @@ function viewWizard() {
         return moneyFieldHtml(m.id, m.nom, hint, 'soʻm') +
           (m.id === 'oqituvchi_avans' ? '<div id="live-teacher" class="live-banner"></div>' : '');
       }).join('') +
+      (wk.ekran === 12 ? projectGrantBlockHtml(j, true, 'Loyiha kiritish (IELTS granti / Mudir olimpiadasi)') : '') +
       '<div id="live-group" class="live-banner"></div>';
   } else if (wk.tur === 'tanlov') {
     const opts = TANLOVLAR[wk.variantlar] || [];
@@ -2485,6 +2490,77 @@ function bindEvents() {
         render();
         toast('Profil rasmi yangilandi!');
       } catch (e) { toast(e.message); }
+    });
+  }
+
+  const eduFile = document.getElementById('inp-edutizim-file');
+  if (eduFile) {
+    eduFile.addEventListener('change', async function () {
+      const f = eduFile.files && eduFile.files[0];
+      if (!f) return;
+      try {
+        const rows = [];
+        if (f.name.toLowerCase().endsWith('.csv')) {
+          const txt = await f.text();
+          txt.split(/\r?\n/).forEach(function (line) {
+            if (!line.trim()) return;
+            rows.push(line.split(/[;,]/).map(function (c) { return c.replace(/^"|"$/g, '').trim(); }));
+          });
+        } else if (typeof ExcelJS !== 'undefined') {
+          const wb = new ExcelJS.Workbook();
+          await wb.xlsx.load(await f.arrayBuffer());
+          const ws = wb.worksheets[0];
+          if (ws) {
+            ws.eachRow(function (r) {
+              rows.push((r.values || []).slice(1).map(function (v) { return (v && v.result !== undefined) ? v.result : v; }));
+            });
+          }
+        }
+        if (rows.length < 2) { toast('Fayl boʻsh yoki jadval topilmadi.'); return; }
+        const head = rows[0].map(function (h) { return String(h || '').toLowerCase(); });
+        const findCol = function (keys) {
+          return head.findIndex(function (h) { return keys.some(function (k) { return h.indexOf(k) !== -1; }); });
+        };
+        const cPrice = findCol(['narx', 'toʻlov', 'tolov', 'price', 'kurs', 'summa', 'tariff']);
+        const cDisc = findCol(['chegirma', 'discount', 'farq', 'skidka']);
+        const cPay = findCol(['paid', 'toʻlagan', 'tolagan', 'fakt', 'amount']);
+
+        let totalStudents = 0, discCount = 0, discSum = 0, priceSum = 0, priceCnt = 0;
+        for (let i = 1; i < rows.length; i++) {
+          const row = rows[i];
+          const nonEmpty = row.filter(function (v) { return String(v || '').trim() !== ''; });
+          if (nonEmpty.length < 2) continue;
+          const rowTxt = row.join(' ').toLowerCase();
+          if (rowTxt.indexOf('jami') !== -1 || rowTxt.indexOf('total') !== -1) continue;
+          totalStudents++;
+          const num = function (idx) {
+            if (idx < 0) return 0;
+            const n = Number(String(row[idx] || '').replace(/[^\d.-]/g, ''));
+            return Number.isFinite(n) && n > 0 ? n : 0;
+          };
+          const pr = num(cPrice);
+          const dc = num(cDisc);
+          const py = num(cPay);
+          if (pr > 0) { priceSum += pr; priceCnt++; }
+          else if (py > 0) { priceSum += py; priceCnt++; }
+          if (dc > 0) { discCount++; discSum += dc; }
+          else if (pr > 0 && py > 0 && py < pr) { discCount++; discSum += (pr - py); }
+        }
+        if (totalStudents > 0) {
+          curJavob().oquvchilar = totalStudents;
+          if (priceCnt > 0) curJavob().tolov = Math.round(priceSum / priceCnt);
+          if (discCount > 0) {
+            curJavob().chegirmaSoni = discCount;
+            const avgBase = curJavob().tolov || (priceCnt > 0 ? priceSum / priceCnt : 0);
+            if (avgBase > 0) curJavob().chegirmaFoiz = Math.min(100, Math.round((discSum / discCount) / avgBase * 100));
+          }
+          saveState();
+          render();
+          toast('EduTizimdan yuklandi: ' + totalStudents + ' oʻquvchi' + (discCount ? ', ' + discCount + ' ta chegirmali' : '') + '!');
+        } else {
+          toast('Faylda oʻquvchi qatorlari topilmadi.');
+        }
+      } catch (e) { toast('Faylni oʻqishda xato: ' + e.message); }
     });
   }
 }
