@@ -322,7 +322,10 @@ function hisobla(j, customMeyorlar, customItems) {
   const bruttoTushum = pulliOquvchilar * son(j.tolov);
   const chegirmaSoni = Math.min(son(j.chegirmaSoni), pulliOquvchilar);
   const chegirmaFoiz = Math.min(100, Math.max(0, Number(j.chegirmaFoiz) || 0));
-  const chegirmaSumma = (chegirmaSoni > 0 && chegirmaFoiz > 0) ? Math.round(chegirmaSoni * son(j.tolov) * chegirmaFoiz / 100) : 0;
+  const chegirmaAniq = son(j.chegirmaSumma);
+  const chegirmaSumma = chegirmaAniq > 0
+    ? Math.min(bruttoTushum, chegirmaAniq)
+    : ((chegirmaSoni > 0 && chegirmaFoiz > 0) ? Math.min(bruttoTushum, Math.round(chegirmaSoni * son(j.tolov) * chegirmaFoiz / 100)) : 0);
 
   const grantLoyihaNom = String(j.grantLoyihaNom || '').trim();
   const grantFan = String(j.grantFan || '').trim();
