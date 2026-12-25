@@ -75,19 +75,33 @@ export default {
               });
             }
           } else if (String(msg.text || '').startsWith('/start') && chatId) {
+            const mReg = String(msg.text || '').match(/^\/start\s+reg_(\d{9,15})/i);
+            let deepLinked = false;
+            if (mReg && env.BYUDJET_KV) {
+              const pDeep = cleanPhone(mReg[1]);
+              if (pDeep) {
+                await env.BYUDJET_KV.put(`phone:${pDeep}`, String(chatId)).catch(() => {});
+                deepLinked = true;
+              }
+            }
             const userLine = tgUser ? ` | Username: <code>@${esc(tgUser)}</code>` : '';
+            const deepTxt = deepLinked
+              ? `✅ <b>Tabriklaymiz! Telegramingiz muvaffaqiyatli ulandi!</b>${userLine}\n\nEndi saytga qaytib <b>«Telegram / SMS kod olish»</b> tugmasini bosing — 6 xonali kirish kodi toʻgʻri shu yerga keladi.`
+              : `👋 Assalomu alaykum! <b>Registon Byudjet Pro</b> botiga xush kelibsiz.\nSizning Chat ID: <code>${chatId}</code>${userLine}\n\nEndi ilovada @username (yoki Chat ID) kiritsangiz kod oʻzingizga boradi. Yoki pastdagi tugma orqali raqamni ulashing:`;
             await fetch(`${botBase}/sendMessage`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 chat_id: chatId,
-                text: `👋 Assalomu alaykum! <b>Registon Byudjet Pro</b> botiga xush kelibsiz.\nSizning Chat ID: <code>${chatId}</code>${userLine}\n\nEndi ilovada @username (yoki Chat ID) kiritsangiz kod oʻzingizga boradi. Yoki pastdagi tugma orqali raqamni ulashing:`,
+                text: deepTxt,
                 parse_mode: 'HTML',
-                reply_markup: {
-                  keyboard: [[{ text: '📞 Telefon raqamni ulashish', request_contact: true }]],
-                  resize_keyboard: true,
-                  one_time_keyboard: true
-                }
+                reply_markup: deepLinked
+                  ? { remove_keyboard: true }
+                  : {
+                      keyboard: [[{ text: '📞 Telefon raqamni ulashish', request_contact: true }]],
+                      resize_keyboard: true,
+                      one_time_keyboard: true
+                    }
               })
             });
           }
@@ -171,6 +185,23 @@ export default {
         hasAi: !!env.GEMINI_API_KEY,
         message: '@' + d.result.username + ' Worker orqali faol!' + (env.BYUDJET_KV ? ' (Markaziy KV baza ulangan)' : '')
       }, { headers: cors });
+    }
+
+    // 3b. BOTGA /START BOSILGANLIGINI TEKSHIRISH
+    if (url.pathname === '/check-tg-link') {
+      const body = await request.json().catch(() => ({}));
+      const phone = cleanPhone(body.phone || '');
+      const rawInput = String(body.tgChatId || '').trim();
+      let linked = false;
+      if (env.BYUDJET_KV) {
+        if (phone && (await env.BYUDJET_KV.get(`phone:${phone}`).catch(() => ''))) linked = true;
+        if (!linked && rawInput && (/^@/.test(rawInput) || /[a-zA-Z]/.test(rawInput))) {
+          const uname = rawInput.replace(/^@+/, '').toLowerCase();
+          if (await env.BYUDJET_KV.get(`tguser:${uname}`).catch(() => '')) linked = true;
+        }
+      }
+      if (!linked && rawInput && /^-?\d{5,15}$/.test(rawInput)) linked = true;
+      return Response.json({ ok: true, linked }, { headers: cors });
     }
 
     // 4. SERVER-SIDE OTP (Eskiz SMS yoki Telegram DM / Admin)

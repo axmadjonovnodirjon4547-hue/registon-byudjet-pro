@@ -256,4 +256,22 @@ const rOtpMissing = await worker.fetch(new Request('https://w.dev/send-otp', {
 }), envWithAdmin);
 assert.equal(rOtpMissing.status, 400);
 
-console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (31 assertions)!');;
+// 9. /start reg_998907778899 deep-link bog'lash va /check-tg-link
+const rDeepHook = await worker.fetch(new Request('https://w.dev/webhook', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': 'HOOK_SEC' },
+  body: JSON.stringify({ message: { chat: { id: 555666777 }, from: { username: 'deep_user' }, text: '/start reg_998907778899' } })
+}), envWithAdmin);
+assert.equal(rDeepHook.status, 200);
+assert.equal(await envWithAdmin.BYUDJET_KV.get('phone:998907778899'), '555666777');
+
+const rChkLink = await worker.fetch(new Request('https://w.dev/check-tg-link', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Registon-Key': 'REG_KEY_77' },
+  body: JSON.stringify({ phone: '+998907778899', tgChatId: '' })
+}), envWithAdmin);
+const dChk = await rChkLink.json();
+assert.equal(dChk.ok, true);
+assert.equal(dChk.linked, true);
+
+console.log('✅ ALL WORKER SECURITY & INTEGRATION TESTS PASSED (34 assertions)!');;

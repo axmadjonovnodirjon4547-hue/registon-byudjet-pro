@@ -289,10 +289,18 @@ const RegistonTelegram = (function () {
     return await postRequest(proxyUrl.replace(/\/$/, '') + '/reply-comment', JSON.stringify(payload || {}), headers);
   }
 
+  async function checkTgLink(secrets, phone, tgChatId) {
+    const proxyUrl = String((secrets && secrets.proxyUrl) || '').trim();
+    if (!proxyUrl) return { ok: false, linked: false };
+    const headers = { 'Content-Type': 'application/json' };
+    if (secrets.accessKey) headers['X-Registon-Key'] = secrets.accessKey;
+    return await postRequest(proxyUrl.replace(/\/$/, '') + '/check-tg-link', JSON.stringify({ phone: '+998' + (phone || ''), tgChatId: tgChatId || '' }), headers);
+  }
+
   return {
     buildMessageHtml, testConnection, sendReport, detectChats,
     fetchSubmissions, fetchGlobalConfig, saveGlobalConfig, setupWebhook,
     verifyRoleAuth, reviewSubmission, fetchLeaderboard,
-    sendComment, fetchComments, fetchMyComments, replyComment
+    sendComment, fetchComments, fetchMyComments, replyComment, checkTgLink
   };
 })();

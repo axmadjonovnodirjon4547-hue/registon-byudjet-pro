@@ -95,6 +95,8 @@ const state = {
   authMode: 'register', // 'register' | 'login'
   otpSent: false,
   otpStatus: '',
+  botUsername: 'antimoliyabot',
+  tgLinked: null,
   authDraft: { firstName: '', lastName: '', phone: '', password: '', otpCode: '', tgChatId: '', roleSecret: '' },
   pendingRoleUnlock: null,
   lockedUrlUser: false,
@@ -491,7 +493,18 @@ function viewAuth() {
           '<div class="field"><label for="a-phone">Telefon raqamingiz</label><div class="input-box has-prefix"><span class="input-prefix">+998</span><input id="a-phone" type="tel" inputmode="numeric" value="' + escapeHtml(telFormat(d.phone)) + '" placeholder="90 123 45 67"></div></div>' +
           '<div class="field"><label for="a-pass">Parol oʻylab toping (kamida 4 belgi)</label><div class="input-box"><input id="a-pass" type="password" value="' + escapeHtml(d.password) + '" placeholder="••••"></div></div>' +
           adminSecField +
-          '<div class="field"><label for="a-tgid">Telegram @username yoki Chat ID (ixtiyoriy)</label><p class="field-hint">Avval Telegramda @antimoliyabot da /start bosing va @username yozing (kod oʻzingizga boradi). Boʻsh qoldirsangiz Admin botiga keladi.</p><div class="input-box"><input id="a-tgid" type="text" value="' + escapeHtml(d.tgChatId) + '" placeholder="Masalan: @ali_uz yoki 123456789"></div></div>' +
+          '<div style="margin:6px 0 14px;padding:14px;border-radius:14px;border:1.5px solid rgba(37,99,235,0.22);background:#F8FAFC;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+              '<strong style="font-size:13px;">1-qadam: Telegram botga /start bosing (majburiy tavsiya)</strong>' +
+              '<span class="pill-status ' + (state.tgLinked === true ? 'pill-yashil' : 'pill-sariq') + '">' + (state.tgLinked === true ? '✅ Bot ulangan' : '⏳ Kutilmoqda') + '</span>' +
+            '</div>' +
+            '<p class="muted" style="margin:0 0 10px;font-size:12px;">Avval botga kirib Start bosing — shunda 6 xonali kod toʻgʻri oʻzingizning Telegramingizga keladi.</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<a id="btn-tg-start" href="' + escapeHtml('https://t.me/' + (state.botUsername || 'antimoliyabot') + (d.phone && d.phone.length === 9 ? ('?start=reg_998' + d.phone) : '')) + '" target="_blank" rel="noopener noreferrer" class="btn btn-tg" style="text-decoration:none;flex:1;min-width:210px;">' + ICONS.send + ' @antimoliyabot ga /start bosish</a>' +
+              '<button type="button" class="btn btn-soft" data-action="check-tg-link">Tekshirish</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="field"><label for="a-tgid">Yoki Telegram @username / Chat ID (ixtiyoriy)</label><p class="field-hint">Agar yuqoridagi tugma bilan /start bosgan boʻlsangiz boʻsh qoldirishingiz ham mumkin — raqamingiz avtomatik ulanadi.</p><div class="input-box"><input id="a-tgid" type="text" value="' + escapeHtml(d.tgChatId) + '" placeholder="Masalan: @ali_uz yoki 123456789"></div></div>' +
           (state.otpSent
             ? '<div class="live-banner ok" style="margin-bottom:14px;">' + escapeHtml(state.otpStatus) + '</div>' +
               '<div class="field"><label for="a-otp">6 xonali tasdiqlash kodi</label><div class="input-box"><input id="a-otp" type="text" inputmode="numeric" maxlength="6" value="' + escapeHtml(d.otpCode) + '" placeholder="123456"></div></div>'
@@ -1629,7 +1642,12 @@ function bindEvents() {
     if (r.length > 9 && r.startsWith('998')) r = r.slice(3);
     r = r.slice(0, 9);
     state.authDraft.phone = r;
+    state.tgLinked = null;
     ap.value = telFormat(r);
+    const tgBtn = document.getElementById('btn-tg-start');
+    if (tgBtn) {
+      tgBtn.href = 'https://t.me/' + (state.botUsername || 'antimoliyabot') + (r.length === 9 ? ('?start=reg_998' + r) : '');
+    }
   });
   const apass = document.getElementById('a-pass') || document.getElementById('l-pass');
   if (apass) apass.addEventListener('input', function () { state.authDraft.password = apass.value; });
@@ -2030,7 +2048,15 @@ function bindEvents() {
       const j = curJavob();
       const l = curLid();
 
-      if (act === 'send-otp') {
+      if (act === 'check-tg-link') {
+        const d = state.authDraft;
+        const targetSec = effectiveUserSecrets();
+        if (!targetSec.proxyUrl) { toast('Server ulanganda avtomatik tekshiriladi'); return; }
+        const chk = await RegistonTelegram.checkTgLink(targetSec, d.phone, d.tgChatId);
+        state.tgLinked = !!(chk && chk.ok && chk.data && chk.data.linked);
+        render();
+        toast(state.tgLinked ? 'Telegramingiz ulandi — kod olishingiz mumkin!' : 'Hali /start bosilmagan — yuqoridagi tugma orqali botga kiring.');
+      } else if (act === 'send-otp') {
         const err = document.getElementById('auth-err');
         const d = state.authDraft;
         const authRole = state.role === 'admin' ? 'admin' : 'user';
@@ -2044,6 +2070,17 @@ function bindEvents() {
         }
         err.classList.add('hidden');
         const targetSec = effectiveUserSecrets();
+        if (targetSec.proxyUrl) {
+          const chk = await RegistonTelegram.checkTgLink(targetSec, d.phone, d.tgChatId);
+          if (chk && chk.ok && chk.data) {
+            state.tgLinked = !!chk.data.linked;
+            if (!chk.data.linked && !d.tgChatId) {
+              err.textContent = 'Avval yuqoridagi «@antimoliyabot ga /start bosish» tugmasini bosib Telegramda Start bosing — shunda 6 xonali kod oʻzingizga boradi!';
+              err.classList.remove('hidden');
+              return;
+            }
+          }
+        }
         const r = await RegistonAuth.sendOtp({ firstName: d.firstName, lastName: d.lastName, phone: d.phone, tgChatId: d.tgChatId, role: authRole }, targetSec);
         if (r.ok) {
           state.otpSent = true;
