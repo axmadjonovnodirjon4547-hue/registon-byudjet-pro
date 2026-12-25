@@ -39,10 +39,22 @@ export default {
     };
 
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
-    if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: cors });
 
     const url = new URL(request.url);
     const botBase = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}`;
+
+    if (request.method === 'GET' && url.pathname === '/ping') {
+      if (!env.TELEGRAM_BOT_TOKEN) {
+        return Response.json({ ok: false, hasKv: !!env.BYUDJET_KV, hasAi: !!env.GEMINI_API_KEY, sabab: 'TELEGRAM_BOT_TOKEN yoʻq' }, { status: 400, headers: cors });
+      }
+      const r = await fetch(`${botBase}/getMe`);
+      const d = await r.json();
+      return Response.json({ ok: !!d.ok, botName: d.ok ? ('@' + d.result.username) : '', hasKv: !!env.BYUDJET_KV, hasAi: !!env.GEMINI_API_KEY, version: 'v20' }, { headers: cors });
+    }
+
+    if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: cors });
+
+    try {
 
     // 1. TELEGRAM WEBHOOK (/start kontakt ulash + Tasdiqlash/Qaytarish tugmalari)
     if (url.pathname === '/webhook') {
@@ -755,6 +767,9 @@ export default {
       return Response.json({ ok: true, snapshot: raw ? JSON.parse(raw) : null }, { headers: cors });
     }
 
-    return new Response('Not found', { status: 404, headers: cors });
+    return Response.json({ ok: false, sabab: 'Nomaʻlum endpoint' }, { status: 404, headers: cors });
+    } catch (err) {
+      return Response.json({ ok: false, sabab: 'Server ichki xatosi: ' + String((err && err.message) || err) }, { status: 500, headers: cors });
+    }
   }
 };

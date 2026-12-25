@@ -67,9 +67,9 @@ const RegistonTelegram = (function () {
       if (res.ok && (!data || data.ok !== false)) return { ok: true, data: data };
       return { ok: false, sabab: (data && data.sabab) || (data && data.description) || ('HTTP ' + res.status) };
     } catch (err) {
-      if (err && err.name === 'AbortError') return { ok: false, sabab: 'Server 15 soniyada javob bermadi.' };
-      const detail = err && err.message ? (' (' + String(err.message).slice(0, 80) + ')') : '';
-      return { ok: false, sabab: 'Internet yoki tarmoq serverga ulanishni toʻsyapti.' + detail };
+      if (err && err.name === 'AbortError') return { ok: false, sabab: 'Server 15 soniyada javob bermadi (' + url + ').' };
+      const detail = err && err.message ? String(err.message).slice(0, 80) : 'network';
+      return { ok: false, sabab: 'Internet yoki tarmoq serverga ulanishni toʻsyapti (' + detail + ' · ' + url + ').' };
     } finally {
       if (timer) clearTimeout(timer);
     }
